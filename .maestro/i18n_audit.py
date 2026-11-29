@@ -21,7 +21,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "shared/src/commonMain/composeResources"
 KOTLIN_UI = ROOT / "shared/src/commonMain/kotlin/zero/friends/gostopcalculator/ui"
-LOCALES = {"default": "values", "ko": "values-ko", "en": "values-en", "ja": "values-ja"}
+LOCALES = {
+    "default": "values",
+    "ko": "values-ko",
+    "en": "values-en",
+    "ja": "values-ja",
+    "zh": "values-zh",
+    "zh-CN": "values-zh-rCN",
+    "zh-TW": "values-zh-rTW",
+    "zh-HK": "values-zh-rHK",
+    "vi": "values-vi",
+}
 
 HANGUL = re.compile(r"[\uac00-\ud7a3]")
 ANY_SPEC = re.compile(r"%(?:(\d+)\$)?([a-zA-Z])")
@@ -58,7 +68,7 @@ for key in sorted(base_keys):
         if UNNUMBERED.search(value):
             errors.append(f"[포맷 미치환 위험] {LOCALES[loc]}:{key} = '{value}' ➔ %1$d / %1$s 형식 사용 필요")
         specs[loc] = sorted(ANY_SPEC.findall(value))
-        if loc in ("en", "ja", "default") and HANGUL.search(value):
+        if loc != "ko" and HANGUL.search(value):
             errors.append(f"[미번역 의심] {LOCALES[loc]}:{key} = '{value}'")
     if len({tuple(s) for s in specs.values()}) > 1:
         errors.append(f"[포맷 불일치] '{key}': " + ", ".join(f"{l}={s}" for l, s in specs.items()))
