@@ -38,19 +38,17 @@ class BoardViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            observePlayerResultsUseCase(gameId).onEach { playerList ->
-                _uiState.update { it.copy(playerResults = playerList) }
-            }.launchIn(this)
-
             combine(
+                observePlayerResultsUseCase(gameId),
                 observeRoundListUseCase.invoke(gameId),
                 roundRepository.observeAllRound(gameId),
-            ) { roundLists, rounds ->
-                roundLists to rounds.associate { it.id to it.name }
+            ) { playerList, roundLists, rounds ->
+                Triple(playerList, roundLists, rounds.associate { it.id to it.name })
             }
-                .onEach { (roundLists, names) ->
+                .onEach { (playerList, roundLists, names) ->
                     _uiState.update { state ->
                         state.copy(
+                            playerResults = playerList,
                             gameHistories = roundLists,
                             roundNames = names,
                         )

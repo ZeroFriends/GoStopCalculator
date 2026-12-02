@@ -131,4 +131,42 @@ class BoardViewModelTest {
         assertEquals(null, viewModel.getUiState().value.roundNames[10L])
         assertEquals("12345678901234567890", viewModel.getUiState().value.roundNames[11L])
     }
+
+    @Test
+    fun `playerResults preserves repository order and propagates playerId alongside rounds`() {
+        val gameId = 2L
+        val gameRepo = FakeGameRepository(Game(id = gameId, name = "순서 보드 테스트"))
+        val roundRepo = FakeRoundRepository(
+            listOf(
+                Round(id = 100L, gameId = gameId, name = "첫 판"),
+            )
+        )
+        val players = listOf(
+            Player(id = 11L, name = "플레이어 1", gameId = gameId),
+            Player(id = 22L, name = "플레이어 2", gameId = gameId),
+            Player(id = 33L, name = "플레이어 3", gameId = gameId),
+        )
+        val gamerRepo = MockGamerRepository().apply {
+            setAllGamers(
+                listOf(
+                    Gamer(id = 1L, roundId = 100L, playerId = 11L, name = "플레이어 1", gameId = gameId, account = 1400),
+                    Gamer(id = 2L, roundId = 100L, playerId = 33L, name = "플레이어 3", gameId = gameId, account = -1400),
+                )
+            )
+        }
+
+        val viewModel = BoardViewModel(
+            gameId = gameId,
+            gameRepository = gameRepo,
+            observePlayerResultsUseCase = ObservePlayerResultsUseCase(FakePlayerRepository(players), gamerRepo),
+            observeRoundListUseCase = ObserveRoundListUseCase(gamerRepo),
+            roundRepository = roundRepo,
+        )
+
+        val state = viewModel.getUiState().value
+        assertEquals(listOf(11L, 22L, 33L), state.playerResults.map { it.playerId })
+        assertEquals(listOf(1400, 0, -1400), state.playerResults.map { it.account })
+        assertEquals(listOf(11L, 33L), state.gameHistories[100L]?.map { it.playerId })
+        assertEquals("첫 판", state.roundNames[100L])
+    }
 }

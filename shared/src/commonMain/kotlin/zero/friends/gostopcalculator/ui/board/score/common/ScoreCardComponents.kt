@@ -80,6 +80,16 @@ val ScoreSummaryCardBg = Color(0xFFF8F9FA)
 val ScoreRuleCardBg = Color(0xFFF9F9FF)
 val ScoreRuleCardBorder = Color(0xFFE1E8FD)
 
+val ResultSoftBlueBg = Color(0xFFEFF6FF)
+val ResultSoftBlueBorder = Color(0xFFD6E8FF)
+val ResultGoBakRed = Color(0xFFDC2626)
+val ResultWinnerInsetBg = Color(0xFFFFF8F8)
+val ResultWinnerInsetBorder = Color(0xFFFFE4E4)
+val ResultAmberAccent = Color(0xFF9A3412)
+val ResultAmberCardBg = Color(0xFFFFFDF5)
+val ResultAmberBadgeBg = Color(0xFFFEF3C7)
+val ResultAmberBorder = Color(0xFFFDE68A)
+
 @Composable
 fun ScoreHeroCard(
     icon: DrawableResource,
@@ -231,6 +241,7 @@ fun PlayerIndexBadge(
     textColor: Color,
     size: Dp = 26.dp,
     shape: Shape = CircleShape,
+    fontSize: TextUnit = 12.sp,
 ) {
     Box(
         modifier = Modifier
@@ -241,7 +252,8 @@ fun PlayerIndexBadge(
     ) {
         Text(
             text = (index + 1).toString(),
-            fontSize = 12.sp,
+            fontSize = fontSize,
+            lineHeight = fontSize,
             fontWeight = FontWeight.Bold,
             color = textColor,
             maxLines = 1,

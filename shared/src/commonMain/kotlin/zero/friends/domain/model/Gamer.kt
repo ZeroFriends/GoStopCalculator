@@ -18,9 +18,7 @@ data class Gamer(
     val scoreOption: List<ScoreOption> = emptyList(),
     val loserOption: List<LoserOption> = emptyList(),
     val calculate: List<Target> = emptyList()
-) {
-    fun isWinner() = winnerOption != null || sellerOption != null
-}
+)
 
 @Serializable
 data class Target(

@@ -53,6 +53,9 @@ appId: zero.friends.gostopcalculator
 - assertVisible: "광박 대역전판"
 - runFlow: ../common/assert_no_broken_text.yaml
 
+- scrollUntilVisible:
+    element: "상세보기.*"
+    direction: DOWN
 - tapOn: "상세보기.*"
 - assertVisible: "라운드 상세보기"
 - assertVisible: "광박 대역전판"

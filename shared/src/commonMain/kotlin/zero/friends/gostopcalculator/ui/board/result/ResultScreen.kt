@@ -94,6 +94,15 @@ import zero.friends.gostopcalculator.shared.generated.resources.winner_multiplie
 import zero.friends.gostopcalculator.shared.generated.resources.won
 import zero.friends.gostopcalculator.theme.Blue
 import zero.friends.gostopcalculator.ui.board.score.common.PlayerIndexBadge
+import zero.friends.gostopcalculator.ui.board.score.common.ResultAmberAccent
+import zero.friends.gostopcalculator.ui.board.score.common.ResultAmberBadgeBg
+import zero.friends.gostopcalculator.ui.board.score.common.ResultAmberBorder
+import zero.friends.gostopcalculator.ui.board.score.common.ResultAmberCardBg
+import zero.friends.gostopcalculator.ui.board.score.common.ResultGoBakRed
+import zero.friends.gostopcalculator.ui.board.score.common.ResultSoftBlueBg
+import zero.friends.gostopcalculator.ui.board.score.common.ResultSoftBlueBorder
+import zero.friends.gostopcalculator.ui.board.score.common.ResultWinnerInsetBg
+import zero.friends.gostopcalculator.ui.board.score.common.ResultWinnerInsetBorder
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreBorderNeutral
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreCanvasBg
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreCardBorder
@@ -116,18 +125,9 @@ import zero.friends.gostopcalculator.util.stringRes
 import zero.friends.gostopcalculator.util.toRule
 import kotlin.math.abs
 
-private val ResultSoftBlueBg = Color(0xFFEFF6FF)
-private val ResultSoftBlueBorder = Color(0xFFD6E8FF)
-private val ResultGoBakRed = Color(0xFFDC2626)
 private val ResultGoBakRowBg = Color(0xFFFFF5F5)
-private val ResultWinnerInsetBg = Color(0xFFFFF8F8)
-private val ResultWinnerInsetBorder = Color(0xFFFFE4E4)
 private val ResultExemptInsetBg = Color(0xFFF3FBFA)
 private val ResultExemptInsetBorder = Color(0xFFD1ECE9)
-private val ResultAmberAccent = Color(0xFF9A3412)
-private val ResultAmberCardBg = Color(0xFFFFFDF5)
-private val ResultAmberBadgeBg = Color(0xFFFEF3C7)
-private val ResultAmberBorder = Color(0xFFFDE68A)
 
 fun Modifier.drawGraphicsLayer(graphicsLayer: GraphicsLayer): Modifier =
     this.drawWithContent {
@@ -755,7 +755,9 @@ private fun DetailGamerCard(
     val won = stringResource(Res.string.won)
     val account = gamer.account
     val validCalculates = remember(gamer.calculate) {
-        gamer.calculate.filter { it.account != 0 }
+        gamer.calculate
+            .filter { it.account != 0 }
+            .sortedBy { if (it.playerId > 0L) it.playerId else Long.MAX_VALUE }
     }
 
     val hasUniformSellerTransfersOnly = sellerSummary != null &&

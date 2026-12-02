@@ -84,6 +84,9 @@ appId: zero.friends.gostopcalculator
 - tapOn: "Back"
 
 # 라운드 상세보기 확인
+- scrollUntilVisible:
+    element: "상세보기.*"
+    direction: DOWN
 - assertVisible: "상세보기.*"
 - tapOn:
     text: "상세보기.*"

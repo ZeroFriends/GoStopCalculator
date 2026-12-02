@@ -32,6 +32,7 @@ class AggregateGamerResultsUseCase @Inject constructor() {
                     calculate = mergeTargets(samePlayerGamers, playerNameById, uniquePlayerIdByName)
                 )
             }
+            .sortedBy { if (it.playerId > 0L) it.playerId else Long.MAX_VALUE }
     }
 
     private fun mergeTargets(
@@ -39,7 +40,12 @@ class AggregateGamerResultsUseCase @Inject constructor() {
         playerNameById: Map<Long, String>,
         uniquePlayerIdByName: Map<String, Long>,
     ): List<Target> {
-        val mergedTargets = buildMap<String, Target> {
+        data class MergedTarget(
+            val resolvedPlayerId: Long?,
+            val target: Target,
+        )
+
+        val mergedTargets = buildMap<String, MergedTarget> {
             gamers.forEach { gamer ->
                 gamer.calculate.forEach { target ->
                     // Fallback to unique name->playerId mapping for legacy Target rows whose playerId stored round-local Gamer.id
@@ -56,13 +62,21 @@ class AggregateGamerResultsUseCase @Inject constructor() {
                     } else {
                         "name:${target.name}"
                     }
-                    val newAccount = (this[key]?.account ?: 0) + target.account
-                    put(key, target.copy(playerId = resolvedPlayerId ?: target.playerId, account = newAccount))
+                    val newAccount = (this[key]?.target?.account ?: 0) + target.account
+                    put(
+                        key,
+                        MergedTarget(
+                            resolvedPlayerId = resolvedPlayerId?.takeIf { it > 0L },
+                            target = target.copy(playerId = resolvedPlayerId ?: target.playerId, account = newAccount),
+                        )
+                    )
                 }
             }
         }
 
-        return mergedTargets.values.toList()
+        return mergedTargets.values
+            .sortedBy { it.resolvedPlayerId ?: Long.MAX_VALUE }
+            .map { it.target }
     }
 
     private fun gamerKey(playerId: Long, name: String): String =

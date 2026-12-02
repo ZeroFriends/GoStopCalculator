@@ -1,6 +1,7 @@
 package zero.friends.gostopcalculator.ui.board.main
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,17 +14,14 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Scaffold
 import androidx.compose.material.ScaffoldState
@@ -34,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,13 +44,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import zero.friends.domain.model.Game
-import zero.friends.domain.model.Gamer
 import zero.friends.domain.model.PlayerResult
 import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.calculate_history
@@ -74,20 +75,32 @@ import zero.friends.gostopcalculator.shared.generated.resources.rename_round_pla
 import zero.friends.gostopcalculator.shared.generated.resources.round_number_format
 import zero.friends.gostopcalculator.shared.generated.resources.rule_title_text
 import zero.friends.gostopcalculator.shared.generated.resources.start_game
+import zero.friends.gostopcalculator.shared.generated.resources.won
 import zero.friends.gostopcalculator.navigation.LocalNativeTopBarHeight
 import zero.friends.gostopcalculator.navigation.LocalUseNativeNavigation
+import zero.friends.gostopcalculator.theme.Blue
+import zero.friends.gostopcalculator.ui.board.score.common.PlayerIndexBadge
+import zero.friends.gostopcalculator.ui.board.score.common.ResultSoftBlueBg
+import zero.friends.gostopcalculator.ui.board.score.common.ScoreCanvasBg
+import zero.friends.gostopcalculator.ui.board.score.common.ScoreCardBorder
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreDarkBadge
+import zero.friends.gostopcalculator.ui.board.score.common.ScoreDisabledBadgeBg
+import zero.friends.gostopcalculator.ui.board.score.common.ScoreMutedText
+import zero.friends.gostopcalculator.ui.board.score.common.ScorePrimaryRed
+import zero.friends.gostopcalculator.ui.board.score.common.ScoreSoftPinkBg
+import zero.friends.gostopcalculator.ui.board.score.common.ScoreSoftPinkBorder
+import zero.friends.gostopcalculator.ui.board.score.common.ScoreSubtleGray
+import zero.friends.gostopcalculator.ui.board.score.common.ScoreSummaryCardBg
+import zero.friends.gostopcalculator.ui.board.score.common.ScoreTextDark
 import zero.friends.gostopcalculator.ui.common.CenterTextTopBar
-import zero.friends.gostopcalculator.ui.common.ContentsCard
-import zero.friends.gostopcalculator.ui.common.EmptyHistory
-import zero.friends.gostopcalculator.ui.common.PlayerItem
 import zero.friends.gostopcalculator.ui.common.RoundBox
-import zero.friends.gostopcalculator.ui.common.RoundedCornerText
 import zero.friends.gostopcalculator.ui.common.background.GoStopButtonBackground
 import zero.friends.gostopcalculator.ui.common.BackHandler
 import zero.friends.gostopcalculator.ui.dialog.BasicDialog
 import zero.friends.gostopcalculator.ui.dialog.ItemActionBottomSheet
 import zero.friends.gostopcalculator.ui.dialog.RenameDialog
+import zero.friends.gostopcalculator.util.getMoneyColor
+import zero.friends.gostopcalculator.util.separateComma
 
 private data class RoundActionTarget(
     val roundId: Long,
@@ -240,7 +253,6 @@ fun BoardScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BoardScreen(
     scaffoldState: ScaffoldState = rememberScaffoldState(),
@@ -256,6 +268,7 @@ private fun BoardScreen(
 
     Scaffold(
         scaffoldState = scaffoldState,
+        backgroundColor = ScoreCanvasBg,
         topBar = {
             CenterTextTopBar(
                 text = uiState.game.name,
@@ -272,6 +285,7 @@ private fun BoardScreen(
             buttonString = stringResource(Res.string.start_game),
             onClick = { event(BoardEvent.StartGame) },
             showGradient = showBottomGradient,
+            backgroundColor = ScoreCanvasBg,
         ) {
             val histories = remember(uiState.gameHistories) { uiState.gameHistories.toList().asReversed() }
             LazyColumn(
@@ -279,7 +293,7 @@ private fun BoardScreen(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(
-                    top = 16.dp + nativeTopBarHeight,
+                    top = 14.dp + nativeTopBarHeight,
                     start = 16.dp,
                     end = 16.dp,
                     bottom = 16.dp,
@@ -301,8 +315,9 @@ private fun BoardScreen(
                     ) {
                         Text(
                             text = stringResource(Res.string.game_history),
-                            fontSize = 24.sp,
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
+                            color = ScoreTextDark,
                             modifier = Modifier.weight(1f),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -341,11 +356,7 @@ private fun BoardScreen(
 
                 if (uiState.gameHistories.isEmpty()) {
                     item(key = "empty_history", contentType = "empty_history") {
-                        EmptyHistory(
-                            painter = painterResource(Res.drawable.ic_error_outline_black),
-                            title = stringResource(Res.string.empty_game_log),
-                            subTitle = stringResource(Res.string.info_game_start)
-                        )
+                        EmptyRoundCard()
                     }
                 } else {
                     itemsIndexed(
@@ -377,7 +388,7 @@ private fun BoardScreen(
             }
 
             if (showTopGradient && !useNativeNavigation) {
-                val topGradientColor = Color.White
+                val topGradientColor = ScoreCanvasBg
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -397,47 +408,199 @@ private fun BoardScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EmptyRoundCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ScoreCardBorder),
+        elevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 36.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(
+                painter = painterResource(Res.drawable.ic_error_outline_black),
+                contentDescription = null,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(Res.string.empty_game_log),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = ScoreTextDark,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(Res.string.info_game_start),
+                fontSize = 12.5.sp,
+                color = ScoreMutedText,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
 @Composable
 private fun IncomeHistory(
     modifier: Modifier = Modifier,
     players: List<PlayerResult> = emptyList(),
     onClickCalculated: () -> Unit = {},
 ) {
-    ContentsCard(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        boxContents = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 10.dp)
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ScoreCardBorder),
+        elevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
+                Text(
+                    text = stringResource(Res.string.income_history),
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ScoreTextDark,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                )
+                Surface(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 36.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onClickCalculated),
+                    shape = CircleShape,
+                    color = ScoreSoftPinkBg,
+                    border = BorderStroke(1.dp, ScoreSoftPinkBorder),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.income_history),
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    RoundedCornerText(
-                        text = stringResource(Res.string.calculate_history),
-                        onClick = onClickCalculated
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(Res.string.calculate_history),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ScorePrimaryRed,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        )
+                    }
                 }
-                LazyVerticalGrid(
-                    modifier = Modifier.heightIn(max = 240.dp),
-                    columns = GridCells.Fixed(2),
+            }
+            if (players.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    itemsIndexed(players) { index: Int, item: PlayerResult ->
-                        PlayerItem(index = index, playerResult = item)
+                    val rows = remember(players) { players.chunked(2) }
+                    rows.forEachIndexed { rowIdx, rowPlayers ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            rowPlayers.forEachIndexed { colIdx, item ->
+                                val playerIndex = rowIdx * 2 + colIdx
+                                val stableKey = item.playerId.takeIf { it != 0L } ?: "idx:$playerIndex:${item.name}"
+                                key(stableKey) {
+                                    IncomePlayerTile(
+                                        modifier = Modifier.weight(1f),
+                                        index = playerIndex,
+                                        playerResult = item,
+                                    )
+                                }
+                            }
+                            if (rowPlayers.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             }
         }
-    )
+    }
+}
+
+@Composable
+private fun IncomePlayerTile(
+    modifier: Modifier = Modifier,
+    index: Int,
+    playerResult: PlayerResult,
+) {
+    val won = stringResource(Res.string.won)
+    val account = playerResult.account
+    val accountText = remember(account, won) {
+        if (account > 0) "+${account.separateComma()}$won" else "${account.separateComma()}$won"
+    }
+    val (badgeBg, badgeText) = when {
+        account > 0 -> ScoreSoftPinkBg to ScorePrimaryRed
+        account < 0 -> ResultSoftBlueBg to Blue
+        else -> ScoreDisabledBadgeBg to ScoreSubtleGray
+    }
+    val amountColor = if (account == 0) ScoreSubtleGray else account.getMoneyColor()
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        shape = RoundedCornerShape(12.dp),
+        color = ScoreSummaryCardBg,
+        border = BorderStroke(1.dp, ScoreCardBorder),
+        elevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 4.dp),
+            ) {
+                PlayerIndexBadge(
+                    index = index,
+                    containerColor = badgeBg,
+                    textColor = badgeText,
+                    size = 20.dp,
+                    fontSize = 10.sp,
+                )
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                    text = playerResult.name,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = ScoreTextDark,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                text = accountText,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = amountColor,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
 }

@@ -290,4 +290,76 @@ class PrepareViewModelTest {
         assertFalse(errorCalled)
         assertFalse(viewModel.uiState().value.isSubmitting)
     }
+
+    @Test
+    fun `역순 또는 임의 순서로 클릭해도 selectedPlayers와 생성되는 Gamer는 초기 배치 순서를 유지한다`() =
+        kotlinx.coroutines.test.runTest {
+            val players = (1L..5L).map { Player(id = it, name = "플레이어 $it") }
+            val gamerRepository = MockGamerRepository()
+            val roundRepository = FakeRoundRepository(onCreateRound = { 50L })
+            val viewModel = PrepareViewModel(
+                gameId = 800L,
+                gameRepository = FakeGameRepository(Game(id = 800L, name = "순서 고정 테스트")),
+                playerRepository = FakePlayerRepository(players),
+                createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+            )
+
+            // 5 -> 2 -> 4 -> 1 순으로 클릭
+            viewModel.onClickPlayer(check = true, player = players[4])
+            viewModel.onClickPlayer(check = true, player = players[1])
+            viewModel.onClickPlayer(check = true, player = players[3])
+            viewModel.onClickPlayer(check = true, player = players[0])
+
+            assertEquals(
+                listOf(players[0], players[1], players[3], players[4]),
+                viewModel.uiState().value.selectedPlayers,
+            )
+
+            // 2 해제 후 다시 추가해도 1, 2, 4, 5 순서 유지
+            viewModel.onClickPlayer(check = false, player = players[1])
+            assertEquals(
+                listOf(players[0], players[3], players[4]),
+                viewModel.uiState().value.selectedPlayers,
+            )
+            viewModel.onClickPlayer(check = true, player = players[1])
+            assertEquals(
+                listOf(players[0], players[1], players[3], players[4]),
+                viewModel.uiState().value.selectedPlayers,
+            )
+
+            val created = mutableListOf<Pair<Long, Long>>()
+            viewModel.createNewRound(onCreate = { gId, rId -> created += gId to rId })
+            assertEquals(listOf(800L to 50L), created)
+            assertEquals(
+                listOf(1L, 2L, 4L, 5L),
+                gamerRepository.getRoundGamers(50L).map { it.playerId },
+            )
+        }
+
+    @Test
+    fun `players 목록과 추가 플레이어가 혼합되어도 createNewRound 시 추가 플레이어가 누락되지 않는다`() =
+        kotlinx.coroutines.test.runTest {
+            val players = listOf(
+                Player(id = 1L, name = "플레이어 1"),
+                Player(id = 3L, name = "플레이어 3"),
+            )
+            val extraPlayer = Player(id = 2L, name = "추가 플레이어")
+            val gamerRepository = MockGamerRepository()
+            val roundRepository = FakeRoundRepository(onCreateRound = { 60L })
+            val viewModel = PrepareViewModel(
+                gameId = 900L,
+                gameRepository = FakeGameRepository(Game(id = 900L, name = "혼합 테스트")),
+                playerRepository = FakePlayerRepository(players),
+                createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+            )
+
+            viewModel.onClickPlayer(check = true, player = extraPlayer)
+            viewModel.onClickPlayer(check = true, player = players[0])
+
+            viewModel.createNewRound(onCreate = { _, _ -> })
+            assertEquals(
+                listOf(1L, 2L),
+                gamerRepository.getRoundGamers(60L).map { it.playerId },
+            )
+        }
 }

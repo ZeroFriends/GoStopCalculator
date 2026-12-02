@@ -142,4 +142,76 @@ class AggregateGamerResultsUseCaseTest {
         assertEquals("Bob", alice.calculate.single().name)
         assertEquals(1200, alice.calculate.single().account)
     }
+
+    @Test
+    fun testAggregatedResultsAndTargetsKeepCanonicalPlayerOrder() {
+        // Round 1: P3 wins against P2
+        val r1P3 = Gamer(
+            id = 1,
+            playerId = 30L,
+            name = "플레이어 3",
+            account = 1000,
+            calculate = listOf(Target(playerId = 20L, name = "플레이어 2", account = 1000)),
+        )
+        val r1P2 = Gamer(
+            id = 2,
+            playerId = 20L,
+            name = "플레이어 2",
+            account = -1000,
+            calculate = listOf(Target(playerId = 30L, name = "플레이어 3", account = -1000)),
+        )
+
+        // Round 2: P1 wins against P3 & P2
+        val r2P1 = Gamer(
+            id = 3,
+            playerId = 10L,
+            name = "플레이어 1",
+            account = 2000,
+            calculate = listOf(
+                Target(playerId = 30L, name = "플레이어 3", account = 1000),
+                Target(playerId = 20L, name = "플레이어 2", account = 1000),
+            ),
+        )
+        val r2P2 = Gamer(
+            id = 4,
+            playerId = 20L,
+            name = "플레이어 2",
+            account = -1000,
+            calculate = listOf(Target(playerId = 10L, name = "플레이어 1", account = -1000)),
+        )
+        val r2P3 = Gamer(
+            id = 5,
+            playerId = 30L,
+            name = "플레이어 3",
+            account = -1000,
+            calculate = listOf(Target(playerId = 10L, name = "플레이어 1", account = -1000)),
+        )
+
+        val result = aggregateGamerResultsUseCase(listOf(r1P3, r1P2, r2P1, r2P2, r2P3))
+        assertEquals(listOf(10L, 20L, 30L), result.map { it.playerId })
+        assertEquals(listOf(20L, 30L), result.first { it.playerId == 10L }.calculate.map { it.playerId })
+        assertEquals(listOf(10L, 30L), result.first { it.playerId == 20L }.calculate.map { it.playerId })
+    }
+
+    @Test
+    fun testUnresolvedLegacyTargetsSortAfterResolvedPlayerIds() {
+        val unresolvedTarget = Target(playerId = 1L, name = "UnknownLegacy", account = 200)
+        val resolvedTarget = Target(playerId = 20L, name = "Bob", account = 500)
+        val alice = Gamer(
+            id = 100,
+            playerId = 10L,
+            name = "Alice",
+            account = 700,
+            calculate = listOf(unresolvedTarget, resolvedTarget),
+        )
+        val legacyPlayer = Gamer(id = 2, playerId = 0L, name = "LegacyZero", account = -200)
+        val bob = Gamer(id = 3, playerId = 20L, name = "Bob", account = -500)
+
+        val result = aggregateGamerResultsUseCase(listOf(legacyPlayer, bob, alice))
+        assertEquals(listOf(10L, 20L, 0L), result.map { it.playerId })
+        assertEquals(
+            listOf("Bob", "UnknownLegacy"),
+            result.first { it.playerId == 10L }.calculate.map { it.name },
+        )
+    }
 }

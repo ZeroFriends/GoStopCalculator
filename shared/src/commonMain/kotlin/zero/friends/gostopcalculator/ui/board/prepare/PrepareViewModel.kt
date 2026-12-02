@@ -32,7 +32,7 @@ class PrepareViewModel @Inject constructor(
     private val playerRepository: PlayerRepository,
     private val createNewRound: CreateNewRoundUseCase,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(PrepareUiState())
+    private val _uiState = MutableStateFlow(PrepareUiState(game = Game(id = gameId)))
     fun uiState() = _uiState.asStateFlow()
 
     init {
@@ -40,10 +40,11 @@ class PrepareViewModel @Inject constructor(
             try {
                 val game = gameRepository.getGame(gameId)
                 val players = playerRepository.getPlayers(gameId = game.id)
-                _uiState.update {
-                    it.copy(
+                _uiState.update { state ->
+                    state.copy(
                         game = game,
                         players = players,
+                        selectedPlayers = normalizeSelectedPlayers(players, state.selectedPlayers),
                     )
                 }
             } catch (e: CancellationException) {
@@ -58,15 +59,27 @@ class PrepareViewModel @Inject constructor(
         onCreate: (gameId: Long, roundId: Long) -> Unit,
         onError: (Throwable) -> Unit = {},
     ) {
-        val currentState = _uiState.value
-        if (!currentState.canSubmit) return
+        var submittedState: PrepareUiState? = null
+        _uiState.update { state ->
+            if (!state.canSubmit) {
+                submittedState = null
+                return@update state
+            }
+            submittedState = state
+            state.copy(isSubmitting = true)
+        }
+        val currentState = submittedState ?: return
+        val resolvedGameId = currentState.game.id.takeIf { it != 0L } ?: gameId
+        val canonicalSelectedPlayers = normalizeSelectedPlayers(
+            players = currentState.players,
+            selected = currentState.selectedPlayers,
+        )
 
-        _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
             try {
-                val roundId = createNewRound.invoke(currentState.game.id, currentState.selectedPlayers)
+                val roundId = createNewRound.invoke(resolvedGameId, canonicalSelectedPlayers)
                 ensureActive()
-                onCreate(currentState.game.id, roundId)
+                onCreate(resolvedGameId, roundId)
             } catch (e: CancellationException) {
                 _uiState.update { it.copy(isSubmitting = false) }
                 throw e
@@ -82,21 +95,35 @@ class PrepareViewModel @Inject constructor(
         _uiState.update { state ->
             reachedPlayerLimit = false
             if (state.isSubmitting) return@update state
-            if (check) {
-                if (state.selectedPlayers.any { it.id == player.id }) {
-                    state
+            val alreadySelected = state.selectedPlayers.any { it.id == player.id }
+            val nextSelected = if (check) {
+                if (alreadySelected) {
+                    return@update state
                 } else if (state.selectedPlayers.size < 4) {
-                    state.copy(selectedPlayers = state.selectedPlayers + player)
+                    state.selectedPlayers + player
                 } else {
                     reachedPlayerLimit = true
-                    state
+                    return@update state
                 }
             } else {
-                state.copy(selectedPlayers = state.selectedPlayers.filterNot { it.id == player.id })
+                state.selectedPlayers.filterNot { it.id == player.id }
             }
+            state.copy(selectedPlayers = normalizeSelectedPlayers(state.players, nextSelected))
         }
         if (reachedPlayerLimit) {
             overPlayerCount()
         }
+    }
+
+    private fun normalizeSelectedPlayers(
+        players: List<Player>,
+        selected: List<Player>,
+    ): List<Player> {
+        if (selected.isEmpty() || players.isEmpty()) return selected
+        val selectedIds = selected.map { it.id }.toSet()
+        val orderedFromRoster = players.filter { it.id in selectedIds }
+        val rosterIds = orderedFromRoster.map { it.id }.toSet()
+        val extraPlayers = selected.filter { it.id !in rosterIds }
+        return orderedFromRoster + extraPlayers
     }
 }
