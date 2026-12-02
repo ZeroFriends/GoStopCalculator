@@ -30,7 +30,6 @@
     <string name="start_game">Start Game</string>
     <string name="empty_game_log">No rounds played yet.</string>
     <string name="info_game_start">Tap the Start Game button below to begin.</string>
-    <string name="detail">Details ></string>
     <string name="detail_text">Details</string>
     <string name="round">Round</string>
 

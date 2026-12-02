@@ -38,7 +38,6 @@ import zero.friends.gostopcalculator.shared.generated.resources.ic_more_black
 import zero.friends.gostopcalculator.shared.generated.resources.round_more_cd_format
 import zero.friends.gostopcalculator.shared.generated.resources.round_number_format
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreCardBorder
-import zero.friends.gostopcalculator.ui.board.score.common.ScoreMutedText
 import zero.friends.gostopcalculator.ui.board.score.common.ScorePrimaryRed
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreSoftPinkBg
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreSoftPinkBorder
@@ -77,31 +76,30 @@ fun RoundBox(
     }
 
     val cardShape = RoundedCornerShape(16.dp)
-    val detailClickLabel = stringResource(Res.string.detail_text)
-    val cardModifier = modifier
+    val surfaceModifier = modifier
         .fillMaxWidth()
         .let { mod -> if (index != null) mod.testTag("round_box_$index") else mod }
-        .let { mod ->
-            if (onClickDetail != null) {
-                mod
-                    .clip(cardShape)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = detailClickLabel,
-                        onClick = onClickDetail,
-                    )
-            } else {
-                mod
-            }
-        }
     Surface(
-        modifier = cardModifier,
+        modifier = surfaceModifier,
         shape = cardShape,
         color = Color.White,
         border = BorderStroke(1.dp, ScoreCardBorder),
         elevation = 2.dp,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        val contentModifier = if (onClickDetail != null) {
+            val detailClickLabel = stringResource(Res.string.detail_text)
+            Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = detailClickLabel,
+                    onClick = onClickDetail,
+                )
+        } else {
+            Modifier.fillMaxWidth()
+        }
+        Column(modifier = contentModifier) {
             if (index != null) {
                 val defaultTitle = stringResource(Res.string.round_number_format, index + 1)
                 Row(
@@ -160,7 +158,7 @@ fun RoundBox(
                         }
                         Surface(
                             modifier = Modifier
-                                .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                 .clip(CircleShape)
                                 .testTag("round_more_button_${index}")
                                 .clickable(role = Role.Button, onClick = onClickMore),

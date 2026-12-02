@@ -30,7 +30,6 @@
     <string name="start_game">开始游戏</string>
     <string name="empty_game_log">暂无已进行的对局记录。</string>
     <string name="info_game_start">请点击下方“开始游戏”按钮开始对局。</string>
-    <string name="detail">查看详情 ></string>
     <string name="detail_text">查看详情</string>
     <string name="round">回合</string>
 

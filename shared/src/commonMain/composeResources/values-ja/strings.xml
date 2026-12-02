@@ -30,7 +30,6 @@
     <string name="start_game">ゲーム開始</string>
     <string name="empty_game_log">進行中のゲームログがありません。</string>
     <string name="info_game_start">下部の「ゲーム開始」ボタンを押して開始してください。</string>
-    <string name="detail">詳細を見る ></string>
     <string name="detail_text">詳細</string>
     <string name="round">ラウンド</string>
 

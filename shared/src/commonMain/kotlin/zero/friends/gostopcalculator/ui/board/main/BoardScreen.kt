@@ -39,6 +39,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -51,22 +52,20 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.hypot
@@ -159,7 +158,7 @@ fun BoardScreen(
     var renamingRoundId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingRoundId by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    val orderedRoundIds = uiState.gameHistories.keys.toList()
+    val orderedRoundIds = remember(uiState.gameHistories) { uiState.gameHistories.keys.toList() }
     fun resolveRoundTarget(roundId: Long?): RoundActionTarget? {
         if (roundId == null) return null
         val index = orderedRoundIds.indexOf(roundId)
@@ -294,59 +293,64 @@ private fun BoardScreen(
     val historyListState = rememberLazyListState()
     val showTopGradient by remember { derivedStateOf { historyListState.canScrollBackward } }
     var isStartButtonVisible by remember { mutableStateOf(true) }
+    val density = LocalDensity.current
+    val hideThresholdPx = with(density) { 16.dp.roundToPx() }
+    val showThresholdPx = with(density) { 12.dp.roundToPx() }
 
-    LaunchedEffect(historyListState) {
+    LaunchedEffect(historyListState, hideThresholdPx, showThresholdPx) {
         var prevIndex = historyListState.firstVisibleItemIndex
         var prevOffset = historyListState.firstVisibleItemScrollOffset
         var accumulatedDelta = 0
         snapshotFlow {
-            Triple(
-                historyListState.firstVisibleItemIndex,
-                historyListState.firstVisibleItemScrollOffset,
-                historyListState.canScrollBackward to historyListState.canScrollForward,
+            BoardScrollSnapshot(
+                index = historyListState.firstVisibleItemIndex,
+                offset = historyListState.firstVisibleItemScrollOffset,
+                canBackward = historyListState.canScrollBackward,
+                canForward = historyListState.canScrollForward,
+                isScrolling = historyListState.isScrollInProgress,
             )
-        }.collect { (index, offset, scrollCapabilities) ->
-            val (canBackward, canForward) = scrollCapabilities
-            if (!canBackward || (!canBackward && !canForward)) {
+        }.collect { snapshot ->
+            if (!snapshot.canBackward || !snapshot.canForward) {
                 isStartButtonVisible = true
                 accumulatedDelta = 0
-                prevIndex = index
-                prevOffset = offset
+                prevIndex = snapshot.index
+                prevOffset = snapshot.offset
                 return@collect
             }
 
-            if (index != prevIndex) {
-                isStartButtonVisible = index < prevIndex
+            if (!snapshot.isScrolling) {
+                accumulatedDelta = 0
+                prevIndex = snapshot.index
+                prevOffset = snapshot.offset
+                return@collect
+            }
+
+            if (snapshot.index != prevIndex) {
+                isStartButtonVisible = snapshot.index < prevIndex
                 accumulatedDelta = 0
             } else {
-                val delta = offset - prevOffset
+                val delta = snapshot.offset - prevOffset
                 if (delta != 0) {
                     accumulatedDelta = if ((accumulatedDelta > 0 && delta < 0) || (accumulatedDelta < 0 && delta > 0)) {
                         delta
                     } else {
                         accumulatedDelta + delta
                     }
-                    if (accumulatedDelta > 24) {
+                    if (accumulatedDelta > hideThresholdPx) {
                         isStartButtonVisible = false
                         accumulatedDelta = 0
-                    } else if (accumulatedDelta < -16) {
+                    } else if (accumulatedDelta < -showThresholdPx) {
                         isStartButtonVisible = true
                         accumulatedDelta = 0
                     }
                 }
             }
-            prevIndex = index
-            prevOffset = offset
+            prevIndex = snapshot.index
+            prevOffset = snapshot.offset
         }
     }
 
-    LaunchedEffect(uiState.gameHistories.size) {
-        if (uiState.gameHistories.isEmpty() || !historyListState.canScrollBackward) {
-            isStartButtonVisible = true
-        }
-    }
-
-    val revealProgress by animateFloatAsState(
+    val revealProgressState = animateFloatAsState(
         targetValue = if (isStartButtonVisible) 1f else 0f,
         animationSpec = tween(
             durationMillis = if (isStartButtonVisible) 320 else 240,
@@ -499,64 +503,99 @@ private fun BoardScreen(
                 )
             }
 
-            if (revealProgress > 0.01f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .graphicsLayer {
-                                alpha = (revealProgress * 2.5f).coerceIn(0f, 1f)
-                            }
-                            .let { mod ->
-                                if (revealProgress < 0.999f) {
-                                    mod.clip(CenterCircularRevealShape(revealProgress))
-                                } else {
-                                    mod
-                                }
-                            },
-                    ) {
-                        GoStopButton(
-                            modifier = Modifier.padding(top = 10.dp, bottom = 12.dp, start = 16.dp, end = 16.dp),
-                            text = stringResource(Res.string.start_game),
-                            buttonEnabled = true,
-                            onClick = { if (isStartButtonVisible) event(BoardEvent.StartGame) },
-                        )
-                    }
-                }
-            }
+            FloatingStartGameButton(
+                visible = isStartButtonVisible,
+                revealProgressState = revealProgressState,
+                buttonText = stringResource(Res.string.start_game),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
+                onClick = { event(BoardEvent.StartGame) },
+            )
         }
     }
 }
 
-private class CenterCircularRevealShape(
-    private val progress: Float,
-) : Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline {
-        val clamped = progress.coerceIn(0f, 1f)
-        val centerX = size.width / 2f
-        val centerY = size.height / 2f
-        val maxRadius = hypot(centerX, centerY)
-        val radius = maxRadius * clamped
-        val path = Path().apply {
-            addOval(
-                Rect(
-                    left = centerX - radius,
-                    top = centerY - radius,
-                    right = centerX + radius,
-                    bottom = centerY + radius,
-                )
+private data class BoardScrollSnapshot(
+    val index: Int,
+    val offset: Int,
+    val canBackward: Boolean,
+    val canForward: Boolean,
+    val isScrolling: Boolean,
+)
+
+@Composable
+private fun FloatingStartGameButton(
+    visible: Boolean,
+    revealProgressState: State<Float>,
+    buttonText: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val isMounted by remember { derivedStateOf { revealProgressState.value > 0.01f } }
+    if (!isMounted) return
+
+    val isInteractive by remember(visible) {
+        derivedStateOf { visible && revealProgressState.value >= 0.7f }
+    }
+    val revealPath = remember { Path() }
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                alpha = (revealProgressState.value * 2.5f).coerceIn(0f, 1f)
+            }
+            .drawWithContent {
+                val progress = revealProgressState.value.coerceIn(0f, 1f)
+                if (progress >= 0.999f) {
+                    drawContent()
+                } else {
+                    val centerX = size.width / 2f
+                    val centerY = size.height / 2f
+                    val radius = hypot(centerX, centerY) * progress
+                    revealPath.rewind()
+                    revealPath.addOval(
+                        Rect(
+                            left = centerX - radius,
+                            top = centerY - radius,
+                            right = centerX + radius,
+                            bottom = centerY + radius,
+                        )
+                    )
+                    clipPath(revealPath) {
+                        this@drawWithContent.drawContent()
+                    }
+                }
+            },
+    ) {
+        val buttonModifier = Modifier.padding(top = 10.dp, bottom = 12.dp, start = 16.dp, end = 16.dp)
+        if (isInteractive) {
+            GoStopButton(
+                modifier = buttonModifier,
+                text = buttonText,
+                buttonEnabled = true,
+                onClick = onClick,
             )
+        } else {
+            // 전환 중에는 포인터 소비 없이 동일 외형만 그려 뒤쪽 라운드 카드 터치 씹힘과 조기 클릭을 방지
+            Surface(
+                modifier = buttonModifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 36.dp),
+                shape = RoundedCornerShape(100.dp),
+                color = ScorePrimaryRed,
+                elevation = 2.dp,
+            ) {
+                Text(
+                    text = buttonText,
+                    textAlign = TextAlign.Center,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                )
+            }
         }
-        return Outline.Generic(path)
     }
 }
 

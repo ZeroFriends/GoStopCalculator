@@ -30,7 +30,6 @@
     <string name="start_game">Bắt đầu ván</string>
     <string name="empty_game_log">Chưa có ván nào được chơi.</string>
     <string name="info_game_start">Nhấn nút Bắt đầu ván bên dưới để tiếp tục.</string>
-    <string name="detail">Chi tiết ></string>
     <string name="detail_text">Chi tiết</string>
     <string name="round">Ván</string>
 

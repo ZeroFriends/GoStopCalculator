@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -134,6 +136,7 @@ fun ItemActionBottomSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .navigationBarsPadding()
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                 ) {
@@ -201,8 +204,8 @@ fun ItemActionBottomSheet(
                     if (detailLabel != null && onDetail != null) {
                         SheetActionRow(
                             icon = Res.drawable.ic_round_detail,
-                            iconBg = ScoreSoftPinkBg,
-                            iconTint = ScorePrimaryRed,
+                            iconBg = ScoreNeutralBtnBg,
+                            iconTint = ScoreTextDark,
                             label = detailLabel,
                             labelColor = ScoreTextDark,
                             testTag = "sheet_detail_action",

@@ -30,7 +30,6 @@
     <string name="start_game">開始對局</string>
     <string name="empty_game_log">尚無對局紀錄。</string>
     <string name="info_game_start">請點擊下方的「開始對局」按鈕進行遊戲。</string>
-    <string name="detail">查看詳情 ></string>
     <string name="detail_text">查看詳情</string>
     <string name="round">回合</string>
 
