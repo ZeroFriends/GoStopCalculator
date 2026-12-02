@@ -51,6 +51,7 @@ import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.cancel
 import zero.friends.gostopcalculator.shared.generated.resources.ic_delete_black
 import zero.friends.gostopcalculator.shared.generated.resources.ic_mode_edit_black
+import zero.friends.gostopcalculator.shared.generated.resources.ic_round_detail
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreCardBorder
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreMutedText
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreNeutralBtnBg
@@ -69,9 +70,11 @@ fun ItemActionBottomSheet(
     eyebrow: String,
     title: String,
     subtitle: String? = null,
+    detailLabel: String? = null,
     renameLabel: String,
     deleteLabel: String,
     deleteCautionLabel: String,
+    onDetail: (() -> Unit)? = null,
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
@@ -194,6 +197,28 @@ fun ItemActionBottomSheet(
                     Spacer(modifier = Modifier.height(14.dp))
                     Divider(color = ScoreCardBorder, thickness = 1.dp)
                     Spacer(modifier = Modifier.height(8.dp))
+
+                    if (detailLabel != null && onDetail != null) {
+                        SheetActionRow(
+                            icon = Res.drawable.ic_round_detail,
+                            iconBg = ScoreSoftPinkBg,
+                            iconTint = ScorePrimaryRed,
+                            label = detailLabel,
+                            labelColor = ScoreTextDark,
+                            testTag = "sheet_detail_action",
+                            enabled = visible,
+                            trailing = {
+                                Text(
+                                    text = "›",
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = ScoreMutedText,
+                                    modifier = Modifier.clearAndSetSemantics {},
+                                )
+                            },
+                            onClick = onDetail,
+                        )
+                    }
 
                     SheetActionRow(
                         icon = Res.drawable.ic_mode_edit_black,

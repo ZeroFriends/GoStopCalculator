@@ -39,9 +39,10 @@ appId: zero.friends.gostopcalculator
 - tapOn: "Back"
 - assertVisible: "1 라운드"
 
-# 3. 보드에서 라운드 3점 메뉴 ➔ 라운드 이름 변경 ➔ 상세보기 연동 확인
+# 3. 보드에서 라운드 3점 메뉴 ➔ 라운드 이름 변경 ➔ 3점 메뉴 상세보기로 반영 확인
 - tapOn:
     id: "round_more_button_0"
+- assertVisible: "상세보기"
 - assertVisible: "라운드 이름 변경"
 - assertVisible: "라운드 삭제"
 - tapOn: "라운드 이름 변경"
@@ -53,10 +54,10 @@ appId: zero.friends.gostopcalculator
 - assertVisible: "광박 대역전판"
 - runFlow: ../common/assert_no_broken_text.yaml
 
-- scrollUntilVisible:
-    element: "상세보기.*"
-    direction: DOWN
-- tapOn: "상세보기.*"
+- tapOn:
+    id: "round_more_button_0"
+- assertVisible: "상세보기"
+- tapOn: "상세보기"
 - assertVisible: "라운드 상세보기"
 - assertVisible: "광박 대역전판"
 - tapOn: "Back"

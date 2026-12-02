@@ -2,10 +2,12 @@ package zero.friends.gostopcalculator.ui.board.main
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import zero.friends.domain.model.Game
 import zero.friends.domain.model.Gamer
@@ -168,5 +170,38 @@ class BoardViewModelTest {
         assertEquals(listOf(1400, 0, -1400), state.playerResults.map { it.account })
         assertEquals(listOf(11L, 33L), state.gameHistories[100L]?.map { it.playerId })
         assertEquals("첫 판", state.roundNames[100L])
+        assertEquals(true, state.isHistoriesLoaded)
+    }
+
+    @Test
+    fun `isHistoriesLoaded stays false until initial upstream emissions arrive and becomes true even on empty rounds`() = runTest {
+        val gameId = 3L
+        val deferredRounds = MutableSharedFlow<List<Round>>(replay = 0)
+        val pendingRoundRepo = object : RoundRepository {
+            override fun observeAllRound(gameId: Long): Flow<List<Round>> = deferredRounds
+            override fun observeRound(roundId: Long): Flow<List<Gamer>> = MutableStateFlow(emptyList())
+            override suspend fun createNewRound(gameId: Long): Long = 1L
+            override suspend fun deleteRound(roundId: Long) = Unit
+            override suspend fun getRound(roundId: Long): Round? = null
+            override fun observeRoundMeta(roundId: Long): Flow<Round?> = MutableStateFlow(null)
+            override suspend fun updateRoundName(roundId: Long, name: String) = Unit
+        }
+        val viewModel = BoardViewModel(
+            gameId = gameId,
+            gameRepository = FakeGameRepository(Game(id = gameId, name = "초기 로딩 테스트")),
+            observePlayerResultsUseCase = ObservePlayerResultsUseCase(
+                FakePlayerRepository(listOf(Player(id = 1L, name = "플레이어 1", gameId = gameId))),
+                MockGamerRepository(),
+            ),
+            observeRoundListUseCase = ObserveRoundListUseCase(MockGamerRepository()),
+            roundRepository = pendingRoundRepo,
+        )
+
+        // 첫 DB 스냅샷 도착 전에는 빈 화면(EmptyRoundCard)을 성급히 띄우지 않도록 false 유지
+        assertEquals(false, viewModel.getUiState().value.isHistoriesLoaded)
+
+        // 0건 방출(새 게임) 시에도 로드 완료 상태로 전환되어야 EmptyRoundCard가 정상 노출된다
+        deferredRounds.emit(emptyList())
+        assertEquals(true, viewModel.getUiState().value.isHistoriesLoaded)
     }
 }

@@ -24,6 +24,7 @@ data class BoardUiState(
     val gameHistories: Map<Long, List<Gamer>> = emptyMap(),
     val roundNames: Map<Long, String> = emptyMap(),
     val playerResults: List<PlayerResult> = emptyList(),
+    val isHistoriesLoaded: Boolean = false,
 )
 
 class BoardViewModel @Inject constructor(
@@ -51,6 +52,7 @@ class BoardViewModel @Inject constructor(
                             playerResults = playerList,
                             gameHistories = roundLists,
                             roundNames = names,
+                            isHistoriesLoaded = true,
                         )
                     }
                 }

@@ -83,14 +83,15 @@ appId: zero.friends.gostopcalculator
 - assertVisible: "보내기"
 - tapOn: "Back"
 
-# 라운드 상세보기 확인
+# 라운드 상세보기 확인 (카드 탭 직접 진입)
 - scrollUntilVisible:
-    element: "상세보기.*"
+    element:
+      id: "round_box_1"
     direction: DOWN
-- assertVisible: "상세보기.*"
+- assertVisible:
+    id: "round_box_1"
 - tapOn:
-    text: "상세보기.*"
-    index: 0
+    id: "round_box_1"
 - assertVisible: "라운드 상세보기"
 - runFlow: ../common/assert_no_broken_text.yaml
 - tapOn: "Back"

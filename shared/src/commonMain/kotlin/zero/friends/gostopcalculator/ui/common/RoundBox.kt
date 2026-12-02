@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Divider
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +33,7 @@ import zero.friends.domain.model.LoserOption
 import zero.friends.domain.model.ScoreOption
 import zero.friends.domain.usecase.calculate.isGoBakSoloCoverageMode
 import zero.friends.gostopcalculator.shared.generated.resources.Res
-import zero.friends.gostopcalculator.shared.generated.resources.detail
+import zero.friends.gostopcalculator.shared.generated.resources.detail_text
 import zero.friends.gostopcalculator.shared.generated.resources.ic_more_black
 import zero.friends.gostopcalculator.shared.generated.resources.round_more_cd_format
 import zero.friends.gostopcalculator.shared.generated.resources.round_number_format
@@ -79,8 +77,25 @@ fun RoundBox(
     }
 
     val cardShape = RoundedCornerShape(16.dp)
+    val detailClickLabel = stringResource(Res.string.detail_text)
+    val cardModifier = modifier
+        .fillMaxWidth()
+        .let { mod -> if (index != null) mod.testTag("round_box_$index") else mod }
+        .let { mod ->
+            if (onClickDetail != null) {
+                mod
+                    .clip(cardShape)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = detailClickLabel,
+                        onClick = onClickDetail,
+                    )
+            } else {
+                mod
+            }
+        }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = cardModifier,
         shape = cardShape,
         color = Color.White,
         border = BorderStroke(1.dp, ScoreCardBorder),
@@ -193,26 +208,6 @@ fun RoundBox(
                         isWinner = isWinner,
                         isSeller = isSeller,
                         isGoBakExempt = isGoBakExempt,
-                    )
-                }
-            }
-
-            if (onClickDetail != null) {
-                Divider(color = ScoreCardBorder, thickness = 1.dp)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 44.dp)
-                        .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
-                        .clickable(role = Role.Button, onClick = onClickDetail)
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.detail),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ScoreMutedText,
                     )
                 }
             }

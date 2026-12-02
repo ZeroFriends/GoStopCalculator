@@ -1,5 +1,8 @@
 package zero.friends.gostopcalculator.ui.board.main
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -10,13 +13,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,6 +38,7 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -37,19 +47,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.hypot
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import zero.friends.domain.model.Game
@@ -60,6 +80,7 @@ import zero.friends.gostopcalculator.shared.generated.resources.delete
 import zero.friends.gostopcalculator.shared.generated.resources.delete_caution_badge
 import zero.friends.gostopcalculator.shared.generated.resources.delete_dialog_title
 import zero.friends.gostopcalculator.shared.generated.resources.delete_round_action
+import zero.friends.gostopcalculator.shared.generated.resources.detail_text
 import zero.friends.gostopcalculator.shared.generated.resources.empty_game_log
 import zero.friends.gostopcalculator.shared.generated.resources.game_history
 import zero.friends.gostopcalculator.shared.generated.resources.ic_error_outline_black
@@ -92,10 +113,10 @@ import zero.friends.gostopcalculator.ui.board.score.common.ScoreSoftPinkBorder
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreSubtleGray
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreSummaryCardBg
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreTextDark
-import zero.friends.gostopcalculator.ui.common.CenterTextTopBar
-import zero.friends.gostopcalculator.ui.common.RoundBox
-import zero.friends.gostopcalculator.ui.common.background.GoStopButtonBackground
 import zero.friends.gostopcalculator.ui.common.BackHandler
+import zero.friends.gostopcalculator.ui.common.CenterTextTopBar
+import zero.friends.gostopcalculator.ui.common.GoStopButton
+import zero.friends.gostopcalculator.ui.common.RoundBox
 import zero.friends.gostopcalculator.ui.dialog.BasicDialog
 import zero.friends.gostopcalculator.ui.dialog.ItemActionBottomSheet
 import zero.friends.gostopcalculator.ui.dialog.RenameDialog
@@ -194,9 +215,17 @@ fun BoardScreen(
                 visible = actionSheetRound != null,
                 eyebrow = stringResource(Res.string.manage_round_label),
                 title = headerTitle,
+                detailLabel = stringResource(Res.string.detail_text),
                 renameLabel = stringResource(Res.string.rename_round_action),
                 deleteLabel = stringResource(Res.string.delete_round_action),
                 deleteCautionLabel = stringResource(Res.string.delete_caution_badge),
+                onDetail = {
+                    if (actionSheetRoundId != null) {
+                        val targetId = sheetTarget.roundId
+                        actionSheetRoundId = null
+                        openDetailScreen(uiState.game.id, targetId)
+                    }
+                },
                 onRename = {
                     if (actionSheetRoundId != null) {
                         val targetId = sheetTarget.roundId
@@ -263,8 +292,68 @@ private fun BoardScreen(
     val useNativeNavigation = LocalUseNativeNavigation.current
     val nativeTopBarHeight = if (useNativeNavigation) LocalNativeTopBarHeight.current else 0.dp
     val historyListState = rememberLazyListState()
-    val showBottomGradient by remember { derivedStateOf { historyListState.canScrollForward } }
     val showTopGradient by remember { derivedStateOf { historyListState.canScrollBackward } }
+    var isStartButtonVisible by remember { mutableStateOf(true) }
+
+    LaunchedEffect(historyListState) {
+        var prevIndex = historyListState.firstVisibleItemIndex
+        var prevOffset = historyListState.firstVisibleItemScrollOffset
+        var accumulatedDelta = 0
+        snapshotFlow {
+            Triple(
+                historyListState.firstVisibleItemIndex,
+                historyListState.firstVisibleItemScrollOffset,
+                historyListState.canScrollBackward to historyListState.canScrollForward,
+            )
+        }.collect { (index, offset, scrollCapabilities) ->
+            val (canBackward, canForward) = scrollCapabilities
+            if (!canBackward || (!canBackward && !canForward)) {
+                isStartButtonVisible = true
+                accumulatedDelta = 0
+                prevIndex = index
+                prevOffset = offset
+                return@collect
+            }
+
+            if (index != prevIndex) {
+                isStartButtonVisible = index < prevIndex
+                accumulatedDelta = 0
+            } else {
+                val delta = offset - prevOffset
+                if (delta != 0) {
+                    accumulatedDelta = if ((accumulatedDelta > 0 && delta < 0) || (accumulatedDelta < 0 && delta > 0)) {
+                        delta
+                    } else {
+                        accumulatedDelta + delta
+                    }
+                    if (accumulatedDelta > 24) {
+                        isStartButtonVisible = false
+                        accumulatedDelta = 0
+                    } else if (accumulatedDelta < -16) {
+                        isStartButtonVisible = true
+                        accumulatedDelta = 0
+                    }
+                }
+            }
+            prevIndex = index
+            prevOffset = offset
+        }
+    }
+
+    LaunchedEffect(uiState.gameHistories.size) {
+        if (uiState.gameHistories.isEmpty() || !historyListState.canScrollBackward) {
+            isStartButtonVisible = true
+        }
+    }
+
+    val revealProgress by animateFloatAsState(
+        targetValue = if (isStartButtonVisible) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (isStartButtonVisible) 320 else 240,
+            easing = FastOutSlowInEasing,
+        ),
+        label = "start_button_circular_reveal",
+    )
 
     Scaffold(
         scaffoldState = scaffoldState,
@@ -280,12 +369,12 @@ private fun BoardScreen(
             )
         }
     ) { innerPadding ->
-        GoStopButtonBackground(
-            modifier = Modifier.padding(innerPadding),
-            buttonString = stringResource(Res.string.start_game),
-            onClick = { event(BoardEvent.StartGame) },
-            showGradient = showBottomGradient,
-            backgroundColor = ScoreCanvasBg,
+        val bottomNavInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        Box(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .background(ScoreCanvasBg),
         ) {
             val histories = remember(uiState.gameHistories) { uiState.gameHistories.toList().asReversed() }
             LazyColumn(
@@ -296,7 +385,7 @@ private fun BoardScreen(
                     top = 14.dp + nativeTopBarHeight,
                     start = 16.dp,
                     end = 16.dp,
-                    bottom = 16.dp,
+                    bottom = 88.dp + bottomNavInset,
                 )
             ) {
                 item(key = "income_history", contentType = "income_history") {
@@ -354,35 +443,40 @@ private fun BoardScreen(
                     }
                 }
 
-                if (uiState.gameHistories.isEmpty()) {
-                    item(key = "empty_history", contentType = "empty_history") {
-                        EmptyRoundCard()
+                when {
+                    !uiState.isHistoriesLoaded -> Unit
+                    uiState.gameHistories.isEmpty() -> {
+                        item(key = "empty_history", contentType = "empty_history") {
+                            EmptyRoundCard()
+                        }
                     }
-                } else {
-                    itemsIndexed(
-                        items = histories,
-                        key = { _, (roundId, _) -> roundId },
-                        contentType = { _, _ -> "round_box" },
-                    ) { index, (roundId, gamer) ->
-                        val roundIndex = uiState.gameHistories.size - index - 1
-                        val customName = uiState.roundNames[roundId].orEmpty()
-                        RoundBox(
-                            index = roundIndex,
-                            roundName = customName,
-                            gamers = gamer,
-                            onClickDetail = { event(BoardEvent.Detail(roundId)) },
-                            onClickMore = {
-                                event(
-                                    BoardEvent.More(
-                                        RoundActionTarget(
-                                            roundId = roundId,
-                                            roundNumber = roundIndex + 1,
-                                            roundName = customName,
+
+                    else -> {
+                        itemsIndexed(
+                            items = histories,
+                            key = { _, (roundId, _) -> roundId },
+                            contentType = { _, _ -> "round_box" },
+                        ) { index, (roundId, gamer) ->
+                            val roundIndex = uiState.gameHistories.size - index - 1
+                            val customName = uiState.roundNames[roundId].orEmpty()
+                            RoundBox(
+                                index = roundIndex,
+                                roundName = customName,
+                                gamers = gamer,
+                                onClickDetail = { event(BoardEvent.Detail(roundId)) },
+                                onClickMore = {
+                                    event(
+                                        BoardEvent.More(
+                                            RoundActionTarget(
+                                                roundId = roundId,
+                                                roundNumber = roundIndex + 1,
+                                                roundName = customName,
+                                            )
                                         )
                                     )
-                                )
-                            }
-                        )
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -404,7 +498,65 @@ private fun BoardScreen(
                         )
                 )
             }
+
+            if (revealProgress > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                alpha = (revealProgress * 2.5f).coerceIn(0f, 1f)
+                            }
+                            .let { mod ->
+                                if (revealProgress < 0.999f) {
+                                    mod.clip(CenterCircularRevealShape(revealProgress))
+                                } else {
+                                    mod
+                                }
+                            },
+                    ) {
+                        GoStopButton(
+                            modifier = Modifier.padding(top = 10.dp, bottom = 12.dp, start = 16.dp, end = 16.dp),
+                            text = stringResource(Res.string.start_game),
+                            buttonEnabled = true,
+                            onClick = { if (isStartButtonVisible) event(BoardEvent.StartGame) },
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+private class CenterCircularRevealShape(
+    private val progress: Float,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val clamped = progress.coerceIn(0f, 1f)
+        val centerX = size.width / 2f
+        val centerY = size.height / 2f
+        val maxRadius = hypot(centerX, centerY)
+        val radius = maxRadius * clamped
+        val path = Path().apply {
+            addOval(
+                Rect(
+                    left = centerX - radius,
+                    top = centerY - radius,
+                    right = centerX + radius,
+                    bottom = centerY + radius,
+                )
+            )
+        }
+        return Outline.Generic(path)
     }
 }
 
