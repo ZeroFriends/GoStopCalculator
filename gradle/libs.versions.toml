@@ -4,8 +4,8 @@ compileSdk = "37"
 buildTools = "30.0.3"
 minSdk = "26"
 targetSdk = "36"
-versionCode = "24"
-versionName = "1.6.1"
+versionCode = "25"
+versionName = "1.6.2"
 
 # Plugin Versions
 androidGradlePlugin = "9.3.0"
