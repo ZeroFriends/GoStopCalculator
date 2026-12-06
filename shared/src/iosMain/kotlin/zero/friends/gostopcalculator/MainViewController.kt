@@ -13,6 +13,7 @@ import zero.friends.gostopcalculator.di.AppComponent
 import zero.friends.gostopcalculator.di.createAppComponent
 import zero.friends.gostopcalculator.navigation.LocalNativeTopBarHeight
 import zero.friends.gostopcalculator.navigation.LocalNativeTopBarUpdater
+import zero.friends.gostopcalculator.navigation.LocalScreenVisible
 import zero.friends.gostopcalculator.navigation.LocalUseNativeNavigation
 import zero.friends.gostopcalculator.navigation.NativeNavCommand
 import zero.friends.gostopcalculator.navigation.NativePopTarget
@@ -22,7 +23,7 @@ import zero.friends.gostopcalculator.navigation.RouteScreenContent
 import zero.friends.gostopcalculator.theme.GoStopTheme
 import zero.friends.gostopcalculator.navigation.AppNavigator
 
-private val sharedAppComponent: AppComponent by lazy { createAppComponent() }
+internal val sharedAppComponent: AppComponent by lazy { createAppComponent() }
 
 class NativeInsetController {
     internal var topInsetPt by mutableStateOf(0f)
@@ -30,6 +31,16 @@ class NativeInsetController {
     fun updateTopInset(points: Float) {
         if (topInsetPt != points) {
             topInsetPt = points
+        }
+    }
+}
+
+class NativeVisibilityController {
+    internal var isVisible by mutableStateOf(false)
+
+    fun updateVisible(visible: Boolean) {
+        if (isVisible != visible) {
+            isVisible = visible
         }
     }
 }
@@ -63,6 +74,7 @@ fun RootViewController(
 fun ScreenViewController(
     route: Route,
     insetController: NativeInsetController,
+    visibilityController: NativeVisibilityController,
     onNavigate: (NativeNavCommand) -> Unit,
     onGoBack: () -> Unit,
     onUpdateTopBar: (NativeTopBarConfig) -> Unit,
@@ -76,6 +88,7 @@ fun ScreenViewController(
         route = route,
         appComponent = sharedAppComponent,
         insetController = insetController,
+        visibilityController = visibilityController,
         onNavigate = { targetRoute, popTarget, inclusive ->
             onNavigate(
                 NativeNavCommand(
@@ -96,12 +109,14 @@ private fun SingleScreenApp(
     route: Route,
     appComponent: AppComponent,
     insetController: NativeInsetController,
+    visibilityController: NativeVisibilityController,
     onNavigate: (Route, NativePopTarget, Boolean) -> Unit,
     onGoBack: () -> Unit,
     onUpdateTopBar: (NativeTopBarConfig) -> Unit,
 ) {
     CompositionLocalProvider(
         LocalUseNativeNavigation provides true,
+        LocalScreenVisible provides visibilityController.isVisible,
         LocalNativeTopBarHeight provides insetController.topInsetPt.dp,
         LocalNativeTopBarUpdater provides onUpdateTopBar,
     ) {

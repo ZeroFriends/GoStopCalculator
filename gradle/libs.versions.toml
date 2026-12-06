@@ -46,6 +46,7 @@ lottie = "6.7.1"
 timber = "5.0.1"
 inject = "1"
 admob = "25.4.0"
+playReview = "2.0.2"
 compottie = "2.2.4"
 
 # Test
@@ -109,6 +110,7 @@ lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 javax-inject = { module = "javax.inject:javax.inject", version.ref = "inject" }
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "admob" }
+play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "playReview" }
 compottie = { module = "io.github.alexzhirkevich:compottie", version.ref = "compottie" }
 
 # Test

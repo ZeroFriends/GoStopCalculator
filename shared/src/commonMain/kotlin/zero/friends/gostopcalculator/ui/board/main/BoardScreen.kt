@@ -97,6 +97,7 @@ import zero.friends.gostopcalculator.shared.generated.resources.rule_title_text
 import zero.friends.gostopcalculator.shared.generated.resources.start_game
 import zero.friends.gostopcalculator.shared.generated.resources.won
 import zero.friends.gostopcalculator.navigation.LocalNativeTopBarHeight
+import zero.friends.gostopcalculator.navigation.LocalScreenVisible
 import zero.friends.gostopcalculator.navigation.LocalUseNativeNavigation
 import zero.friends.gostopcalculator.theme.Blue
 import zero.friends.gostopcalculator.ui.board.score.common.PlayerIndexBadge
@@ -149,6 +150,7 @@ fun BoardScreen(
     openCalculated: (gameId: Long) -> Unit = {},
     openRule: (gameId: Long) -> Unit = {},
     openManual: () -> Unit = {},
+    onBoardVisible: suspend (hasBlockingOverlay: () -> Boolean) -> Unit = {},
 ) {
     val scaffoldState = rememberScaffoldState()
 
@@ -157,6 +159,15 @@ fun BoardScreen(
     var lastSheetRoundId by rememberSaveable { mutableStateOf<Long?>(null) }
     var renamingRoundId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingRoundId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val isScreenVisible = LocalScreenVisible.current
+
+    LaunchedEffect(isScreenVisible) {
+        if (isScreenVisible) {
+            onBoardVisible {
+                actionSheetRoundId != null || renamingRoundId != null || deletingRoundId != null
+            }
+        }
+    }
 
     val orderedRoundIds = remember(uiState.gameHistories) { uiState.gameHistories.keys.toList() }
     fun resolveRoundTarget(roundId: Long?): RoundActionTarget? {

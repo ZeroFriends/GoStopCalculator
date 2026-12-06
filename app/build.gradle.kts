@@ -137,6 +137,7 @@ dependencies {
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
     implementation(libs.play.services.ads)
+    implementation(libs.play.review.ktx)
 
     ksp(libs.kotlin.inject.compiler.ksp)
     testImplementation(libs.junit)

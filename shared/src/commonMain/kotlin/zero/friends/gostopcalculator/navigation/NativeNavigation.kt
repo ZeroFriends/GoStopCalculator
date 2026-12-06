@@ -6,6 +6,8 @@ import androidx.compose.ui.unit.dp
 
 val LocalUseNativeNavigation = staticCompositionLocalOf { false }
 
+val LocalScreenVisible = compositionLocalOf { true }
+
 val LocalNativeTopBarHeight = compositionLocalOf { 0.dp }
 
 val LocalNativeTopBarUpdater = staticCompositionLocalOf<(NativeTopBarConfig) -> Unit> { {} }

@@ -26,4 +26,33 @@ actual class Preference actual constructor() : AppPreference {
         return preferences.getBoolean("IS_FIRST_START", true)
     }
 
+    actual override fun getCompletedRoundCount(): Int {
+        return preferences.getInt(KEY_COMPLETED_ROUND_COUNT, 0).coerceAtLeast(0)
+    }
+
+    actual override fun incrementCompletedRoundCount(): Int {
+        return synchronized(this) {
+            val next = getCompletedRoundCount() + 1
+            preferences.edit {
+                putInt(KEY_COMPLETED_ROUND_COUNT, next)
+            }
+            next
+        }
+    }
+
+    actual override fun getLastReviewRequestedAtMillis(): Long {
+        return preferences.getLong(KEY_LAST_REVIEW_REQUESTED_AT_MILLIS, 0L).coerceAtLeast(0L)
+    }
+
+    actual override fun setLastReviewRequestedAtMillis(timestampMillis: Long) {
+        preferences.edit {
+            putLong(KEY_LAST_REVIEW_REQUESTED_AT_MILLIS, timestampMillis.coerceAtLeast(0L))
+        }
+    }
+
+    private companion object {
+        const val KEY_COMPLETED_ROUND_COUNT = "COMPLETED_ROUND_COUNT"
+        const val KEY_LAST_REVIEW_REQUESTED_AT_MILLIS = "LAST_REVIEW_REQUESTED_AT_MILLIS"
+    }
+
 }

@@ -84,6 +84,28 @@ prepare_platform_scenarios() {
 prepare_platform_scenarios "$ANDROID_WORK_DIR" 's/^([[:space:]]*clearState:[[:space:]]*)true/\1false/'
 prepare_platform_scenarios "$IOS_WORK_DIR" 's/^appId: zero\.friends\.gostopcalculator$/appId: zero.friends.gostopcalculator.iosApp/'
 
+# iOS 시뮬레이터 Debug 빌드에서 StoreKit 인앱 리뷰 팝업으로 E2E가 중단되지 않도록 비활성 인자 주입
+inject_ios_disable_review_arg() {
+    local dest_dir="$1"
+    python3 - "$dest_dir" <<'PY'
+import pathlib, re, sys
+
+root = pathlib.Path(sys.argv[1])
+pattern = re.compile(r'^([ \t]*)stopApp:[ \t]*true[ \t]*$', re.MULTILINE)
+for yaml_path in root.rglob("*.yaml"):
+    text = yaml_path.read_text(encoding="utf-8")
+    if "launchApp:" not in text or "DISABLE_IN_APP_REVIEW" in text:
+        continue
+    updated = pattern.sub(
+        r'\1stopApp: true\n\1arguments:\n\1  DISABLE_IN_APP_REVIEW: "true"',
+        text,
+    )
+    if updated != text:
+        yaml_path.write_text(updated, encoding="utf-8")
+PY
+}
+inject_ios_disable_review_arg "$IOS_WORK_DIR"
+
 reset_android_app_state() {
     local dev="$1"
     local pkg="zero.friends.gostopcalculator"

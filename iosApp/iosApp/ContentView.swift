@@ -65,6 +65,11 @@ final class NativeRootHostViewController: UIViewController {
         ])
         contentViewController.didMove(toParent: self)
     }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        IosAppBridgeKt.clearPendingReviewTriggers()
+    }
 }
 
 @available(iOS 26.0, *)
@@ -72,6 +77,7 @@ final class NativeHostViewController: UIViewController {
     let route: Route
     private let contentViewController: UIViewController
     private let insetController: NativeInsetController
+    private let visibilityController = NativeVisibilityController()
     private weak var navController: NativeNavigationController?
     private var config: NativeTopBarConfig
     private var lastMeasuredInset: CGFloat = -1
@@ -106,6 +112,7 @@ final class NativeHostViewController: UIViewController {
         let composeVC = MainViewControllerKt.ScreenViewController(
             route: route,
             insetController: insetController,
+            visibilityController: visibilityController,
             onNavigate: { command in
                 weakNav?.handle(command)
             },
@@ -163,6 +170,12 @@ final class NativeHostViewController: UIViewController {
         super.viewDidAppear(animated)
         applyBarAppearance()
         updateTopInsetIfNeeded()
+        visibilityController.updateVisible(visible: true)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        visibilityController.updateVisible(visible: false)
     }
 
     override func viewSafeAreaInsetsDidChange() {

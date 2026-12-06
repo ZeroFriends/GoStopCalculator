@@ -28,10 +28,11 @@ actual class ScreenCaptureManager actual constructor() {
     actual suspend fun captureAndShare(
         graphicsLayer: GraphicsLayer,
         authority: String,
-        fileNamePrefix: String
-    ) {
-        if (!shareMutex.tryLock()) return
-        try {
+        fileNamePrefix: String,
+        onShareCompleted: () -> Unit,
+    ): ShareLaunchResult {
+        if (!shareMutex.tryLock()) return ShareLaunchResult.FAILED
+        return try {
             val shareTitle = getString(Res.string.share_result_title)
             val chooserTitle = getString(Res.string.share_chooser_title)
             val rawBitmap = withContext(Dispatchers.Main.immediate) {
@@ -77,6 +78,7 @@ actual class ScreenCaptureManager actual constructor() {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 })
             }
+            ShareLaunchResult.LAUNCHED_ASYNC
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
@@ -85,6 +87,7 @@ actual class ScreenCaptureManager actual constructor() {
             withContext(Dispatchers.Main.immediate) {
                 Toast.makeText(context, failedMessage, Toast.LENGTH_SHORT).show()
             }
+            ShareLaunchResult.FAILED
         } finally {
             shareMutex.unlock()
         }

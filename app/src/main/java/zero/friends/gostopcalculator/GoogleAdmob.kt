@@ -91,6 +91,8 @@ class GoogleAdmob(
     private var activeShowingAd: InterstitialAd? = null
     private var isConnect = false
     private var isLoading = false
+
+    @Volatile
     private var isShowingAd = false
     private var activeShowSessionId: Long = 0L
     private var didShowFullScreen = false
@@ -199,6 +201,8 @@ class GoogleAdmob(
     }
 
     fun isNetworkConnected(): Boolean = netWorkChecker.isCurrentlyConnected()
+
+    fun isShowingAdNow(): Boolean = isShowingAd
 
     private fun cancelRetry() {
         retryJob?.cancel()

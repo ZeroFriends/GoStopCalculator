@@ -23,6 +23,7 @@ import zero.friends.domain.model.Round
 import zero.friends.domain.model.Rule
 import zero.friends.domain.model.ScoreOption
 import zero.friends.domain.model.WinnerOption
+import zero.friends.domain.preference.AppPreference
 import zero.friends.domain.repository.GameRepository
 import zero.friends.domain.repository.RoundRepository
 import zero.friends.domain.usecase.calculate.CalculateGameResultUseCase
@@ -36,6 +37,8 @@ import zero.friends.domain.usecase.option.ToggleScoreOptionUseCase
 import zero.friends.domain.usecase.option.UpdateOptionsUseCase
 import zero.friends.domain.usecase.option.UpdateWinnerUseCase
 import zero.friends.domain.util.Const
+import zero.friends.gostopcalculator.util.review.InAppReviewCoordinator
+import zero.friends.gostopcalculator.util.review.NoOpInAppReviewLauncher
 
 class ScoreViewModelTest {
 
@@ -79,7 +82,33 @@ class ScoreViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(gameId: Long = 1L, roundId: Long = 1L): ScoreViewModel {
+    private class FakeAppPreference(
+        private val throwOnIncrement: Boolean = false,
+    ) : AppPreference {
+        var completedRounds: Int = 0
+            private set
+        var lastRequestedAtMillis: Long = 0L
+            private set
+
+        override fun setFirstStart() = Unit
+        override fun isFistStart(): Boolean = false
+        override fun getCompletedRoundCount(): Int = completedRounds
+        override fun incrementCompletedRoundCount(): Int {
+            if (throwOnIncrement) error("preference failure")
+            completedRounds += 1
+            return completedRounds
+        }
+        override fun getLastReviewRequestedAtMillis(): Long = lastRequestedAtMillis
+        override fun setLastReviewRequestedAtMillis(timestampMillis: Long) {
+            lastRequestedAtMillis = timestampMillis
+        }
+    }
+
+    private fun createViewModel(
+        gameId: Long = 1L,
+        roundId: Long = 1L,
+        appPreference: AppPreference = FakeAppPreference(),
+    ): ScoreViewModel {
         val updateOptionsUseCase = UpdateOptionsUseCase(gamerRepository)
         val calculateGameResultUseCase = CalculateGameResultUseCase(
             ruleRepository = ruleRepository,
@@ -88,6 +117,10 @@ class ScoreViewModelTest {
             calculateSellScoreUseCase = CalculateSellScoreUseCase(ruleRepository, gamerRepository),
             calculateLoserScoreUseCase = CalculateLoserScoreUseCase(ruleRepository, gamerRepository),
             calculateScoreOptionUseCase = CalculateScoreOptionUseCase(ruleRepository, gamerRepository)
+        )
+        val inAppReviewCoordinator = InAppReviewCoordinator(
+            appPreference = appPreference,
+            launcher = NoOpInAppReviewLauncher,
         )
         return ScoreViewModel(
             gameRepository = FakeGameRepository(Game(id = gameId, name = "상태전이 테스트")),
@@ -100,6 +133,7 @@ class ScoreViewModelTest {
                 gamerRepository.setRoundGamers(deletedRoundId, emptyList())
             },
             gamerRepository = gamerRepository,
+            inAppReviewCoordinator = inAppReviewCoordinator,
             gameId = gameId,
             roundId = roundId
         )
@@ -445,5 +479,51 @@ class ScoreViewModelTest {
         assertNull(vm.uiState().value.winner)
         assertEquals(0, vm.uiState().value.playerResults[0].shakeCount)
         assertEquals(0, vm.uiState().value.playerResults[0].bombCount)
+    }
+
+    @Test
+    fun `라운드 정산 성공 시 누적 완료 라운드가 정확히 1회만 증가한다`() = runTest {
+        val gameId = 1L
+        val roundId = 10L
+        val gamers = (1L..3L).map {
+            Gamer(id = it, playerId = it, gameId = gameId, roundId = roundId, name = "플레이어 $it")
+        }
+        gamerRepository.setRoundGamers(roundId, gamers)
+        ruleRepository.setRules(gameId, listOf(Rule(name = Const.Rule.Score, score = 100)))
+
+        val pref = FakeAppPreference()
+        val vm = createViewModel(gameId, roundId, appPreference = pref)
+        vm.onNextPhase() // Winner
+        vm.updateWinner(vm.uiState().value.playerResults[0], point = 3, go = 0)
+        vm.onNextPhase() // Loser
+
+        vm.calculateGameResult()
+        assertEquals(1, pref.completedRounds)
+
+        // isSettling 가드에 의해 중복 호출 시 추가 증가하지 않음
+        vm.calculateGameResult()
+        assertEquals(1, pref.completedRounds)
+    }
+
+    @Test
+    fun `선호도 카운트 예외가 발생해도 라운드 정산은 실패하지 않고 완료된다`() = runTest {
+        val gameId = 1L
+        val roundId = 11L
+        val gamers = (1L..3L).map {
+            Gamer(id = it, playerId = it, gameId = gameId, roundId = roundId, name = "플레이어 $it")
+        }
+        gamerRepository.setRoundGamers(roundId, gamers)
+        ruleRepository.setRules(gameId, listOf(Rule(name = Const.Rule.Score, score = 100)))
+
+        val pref = FakeAppPreference(throwOnIncrement = true)
+        val vm = createViewModel(gameId, roundId, appPreference = pref)
+        vm.onNextPhase() // Winner
+        vm.updateWinner(vm.uiState().value.playerResults[0], point = 3, go = 0)
+        vm.onNextPhase() // Loser
+
+        vm.calculateGameResult()
+        assertEquals(0, pref.completedRounds)
+        val settled = gamerRepository.getRoundGamers(roundId)
+        assertTrue(settled.any { it.account != 0 })
     }
 }

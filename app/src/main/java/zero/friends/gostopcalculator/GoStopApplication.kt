@@ -13,7 +13,9 @@ import zero.friends.gostopcalculator.di.AndroidAppComponent
 import zero.friends.gostopcalculator.di.AppComponent
 import zero.friends.gostopcalculator.di.create
 import zero.friends.gostopcalculator.di.createAppComponent
+import zero.friends.gostopcalculator.review.PlayInAppReviewLauncher
 import zero.friends.gostopcalculator.util.ApplicationContextProvider
+import zero.friends.gostopcalculator.util.review.InAppReviewLauncherRegistry
 
 class GoStopApplication : Application() {
 
@@ -47,6 +49,14 @@ class GoStopApplication : Application() {
                 isCrashlyticsEnabled = !BuildConfig.DEBUG,
                 appVersionName = BuildConfig.VERSION_NAME,
                 appVersionCode = BuildConfig.VERSION_CODE,
+            )
+        )
+
+        InAppReviewLauncherRegistry.install(
+            PlayInAppReviewLauncher(
+                application = this,
+                netWorkChecker = androidAppComponent.netWorkChecker,
+                isAdShowing = { androidAppComponent.isShowingAdNow() },
             )
         )
     }

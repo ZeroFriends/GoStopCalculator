@@ -36,6 +36,7 @@ import zero.friends.domain.usecase.option.UpdateWinnerUseCase
 import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.max_sell_count_alert
 import zero.friends.gostopcalculator.shared.generated.resources.over_point_alert
+import zero.friends.gostopcalculator.util.review.InAppReviewCoordinator
 import zero.friends.gostopcalculator.util.separateComma
 
 data class ScoreUiState(
@@ -57,6 +58,7 @@ class ScoreViewModel(
     private val sellingUseCase: SellingUseCase,
     private val roundRepository: RoundRepository,
     private val gamerRepository: GamerRepository,
+    private val inAppReviewCoordinator: InAppReviewCoordinator,
     @Assisted val gameId: Long,
     @Assisted val roundId: Long
 ) : ViewModel() {
@@ -588,6 +590,7 @@ class ScoreViewModel(
                         seller = seller,
                         winner = winner
                     )
+                    runCatching { inAppReviewCoordinator.onRoundCompleted() }
                 } catch (t: Throwable) {
                     isSettling = false
                     throw t

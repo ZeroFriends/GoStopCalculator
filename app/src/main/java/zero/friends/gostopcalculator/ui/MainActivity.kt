@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.ads.MobileAds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import zero.friends.gostopcalculator.BuildConfig
 import zero.friends.gostopcalculator.GoStopApplication
@@ -20,6 +23,8 @@ import zero.friends.gostopcalculator.navigation.AppNavigator
 import zero.friends.gostopcalculator.util.log
 
 class MainActivity : ComponentActivity() {
+    private var resumeReviewJob: Job? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -34,6 +39,23 @@ class MainActivity : ComponentActivity() {
         )
 
         val app = application as? GoStopApplication
+        if (savedInstanceState != null) {
+            app?.appComponent?.inAppReviewCoordinator?.clearPendingShareReview()
+        }
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onResume(owner: LifecycleOwner) {
+                val coordinator = app?.appComponent?.inAppReviewCoordinator ?: return
+                resumeReviewJob?.cancel()
+                resumeReviewJob = lifecycleScope.launch {
+                    coordinator.onAppResumedAfterShare()
+                }
+            }
+
+            override fun onPause(owner: LifecycleOwner) {
+                resumeReviewJob?.cancel()
+                resumeReviewJob = null
+            }
+        })
         val appContext = applicationContext
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching {

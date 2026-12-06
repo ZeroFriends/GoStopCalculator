@@ -1,6 +1,7 @@
 package zero.friends.gostopcalculator.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -10,7 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -39,6 +43,7 @@ import zero.friends.gostopcalculator.ui.precondition.PlayerViewModel
 import zero.friends.gostopcalculator.ui.precondition.RuleScreen
 import zero.friends.gostopcalculator.ui.precondition.RuleViewModel
 import zero.friends.gostopcalculator.ui.splash.SplashScreen
+import zero.friends.gostopcalculator.util.ShareLaunchResult
 
 private data class PendingAdGateAction(
     val onProceed: () -> Unit,
@@ -134,6 +139,7 @@ fun AppNavigator(
                 )
 
                 LaunchedEffect(Unit) {
+                    appComponent.inAppReviewCoordinator.clearPendingReviewTriggers()
                     appComponent.cleanEmptyRoundsUseCase()
                     isCleanUpDone = true
                     tryNavigateToHistory()
@@ -141,6 +147,9 @@ fun AppNavigator(
             }
 
             composable<Route.History> {
+                LaunchedEffect(Unit) {
+                    appComponent.inAppReviewCoordinator.clearPendingReviewTriggers()
+                }
                 val historyViewModel: HistoryViewModel = viewModel { appComponent.historyViewModel }
                 HistoryScreen(
                     viewModel = historyViewModel,
@@ -308,11 +317,17 @@ fun RouteScreenContent(
                 },
                 openManual = {
                     onNavigate(Route.Board.Manual(initialTab = ManualTab.CardScores.index), NativePopTarget.NONE, false)
+                },
+                onBoardVisible = { hasBlockingOverlay ->
+                    appComponent.inAppReviewCoordinator.onBoardScreenVisible(hasBlockingOverlay)
                 }
             )
         }
 
         is Route.Board.Prepare -> {
+            LaunchedEffect(route) {
+                appComponent.inAppReviewCoordinator.clearPendingReviewTriggers()
+            }
             val prepareViewModel: PrepareViewModel = viewModel(key = route.gameId.toString()) {
                 appComponent.prepareViewModelFactory(route.gameId)
             }
@@ -331,6 +346,9 @@ fun RouteScreenContent(
         }
 
         is Route.Board.Score -> {
+            LaunchedEffect(route) {
+                appComponent.inAppReviewCoordinator.clearPendingReviewTriggers()
+            }
             val scoreViewModel: ScoreViewModel = viewModel(key = "${route.gameId}_${route.roundId}") {
                 appComponent.scoreViewModelFactory(route.gameId, route.roundId)
             }
@@ -373,6 +391,12 @@ fun RouteScreenContent(
         }
 
         is Route.Board.Calculate -> {
+            DisposableEffect(route) {
+                appComponent.inAppReviewCoordinator.onResultScreenEntered()
+                onDispose {
+                    appComponent.inAppReviewCoordinator.onResultScreenExited()
+                }
+            }
             val resultViewModel: ResultViewModel = viewModel(key = "calculate_${route.gameId}") {
                 appComponent.resultViewModelFactory(route.gameId, 0L, ScreenType.Calculate)
             }
@@ -383,14 +407,18 @@ fun RouteScreenContent(
                 roundTraceFormatter = appComponent.roundTraceFormatter,
                 onBackClick = onBack,
                 onShareClick = { graphicsLayer ->
-                    coroutineScope.launch {
-                        appComponent.screenCaptureManager.captureAndShare(graphicsLayer)
-                    }
+                    launchResultShare(coroutineScope, appComponent, graphicsLayer)
                 }
             )
         }
 
         is Route.Board.Detail -> {
+            DisposableEffect(route) {
+                appComponent.inAppReviewCoordinator.onResultScreenEntered()
+                onDispose {
+                    appComponent.inAppReviewCoordinator.onResultScreenExited()
+                }
+            }
             val resultViewModel: ResultViewModel = viewModel(key = "detail_${route.gameId}_${route.roundId}") {
                 appComponent.resultViewModelFactory(route.gameId, route.roundId, ScreenType.Detail)
             }
@@ -407,9 +435,7 @@ fun RouteScreenContent(
                     )
                 },
                 onShareClick = { graphicsLayer ->
-                    coroutineScope.launch {
-                        appComponent.screenCaptureManager.captureAndShare(graphicsLayer)
-                    }
+                    launchResultShare(coroutineScope, appComponent, graphicsLayer)
                 }
             )
         }
@@ -435,5 +461,27 @@ fun RouteScreenContent(
         is Route.Splash,
         is Route.History,
         is Route.Board.End -> Unit
+    }
+}
+
+private fun launchResultShare(
+    coroutineScope: CoroutineScope,
+    appComponent: AppComponent,
+    graphicsLayer: GraphicsLayer,
+) {
+    coroutineScope.launch {
+        val result = appComponent.screenCaptureManager.captureAndShare(
+            graphicsLayer = graphicsLayer,
+            onShareCompleted = {
+                coroutineScope.launch(Dispatchers.Main) {
+                    appComponent.inAppReviewCoordinator.onShareCompleted()
+                }
+            },
+        )
+        when (result) {
+            ShareLaunchResult.LAUNCHED_ASYNC -> appComponent.inAppReviewCoordinator.onShareSheetLaunchedAsync()
+            ShareLaunchResult.PRESENTED_WITH_CALLBACK -> Unit
+            ShareLaunchResult.FAILED -> Unit
+        }
     }
 }
