@@ -1,12 +1,9 @@
 <resources>
-    <string name="app_name">GoStop计算器</string>
-    <string name="company_name">ZEROFRIENDS</string>
     <string name="today_game">今日对局 👊</string>
     <string name="guide">指南</string>
     <string name="start">开始</string>
     <string name="history">HISTORY</string>
     <string name="progress">进行记录 🤝</string>
-    <string name="onodofu">小野道风</string>
     <string name="empty_game">暂无已添加的游戏记录。</string>
     <string name="info_new_game_start">请点击上方“开始”按钮创建新游戏。</string>
     <string name="game_setting_title">游戏设置 (%1$d/2)</string>
@@ -21,8 +18,6 @@
     <string name="edit">编辑</string>
     <string name="edit_name">修改名称</string>
     <string name="created_at">创建日期</string>
-    <string name="playing">进行中</string>
-    <string name="playing_game">游戏进行中</string>
     <string name="income_history">收益状况 👏</string>
     <string name="calculate_history">结算明细 ></string>
     <string name="calculate_history_text">结算明细</string>
@@ -41,7 +36,6 @@
     <string name="price_setting">金额设置</string>
     <string name="help">帮助</string>
     <string name="won">韩元</string>
-    <string name="rule_name">规则名称</string>
     <string name="rule_title">游戏规则 💡</string>
     <string name="rule_title_text">游戏规则</string>
     <string name="rule_subtitle">此为对局中适用的金额设置。\n请注意适度娱乐，避免金额过大 :)</string>
@@ -49,24 +43,15 @@
     <string name="delete">删除</string>
     <string name="cancel">取消</string>
     <string name="fail_over_gamer">不能超过4人同时游玩。</string>
-    <string name="sell_shine">卖光</string>
-    <string name="sell_shine_description">4人游玩时必须有1人卖光离场，才能开始对局。请选择卖光的玩家。</string>
     <string name="page">张</string>
     <string name="point">分</string>
     <string name="go">Go</string>
     <string name="save">保存</string>
-    <string name="end_game">结束游戏</string>
-    <string name="sum_score">累计金额 👍</string>
-    <string name="congratulation">辛苦了！</string>
-    <string name="end_description">请点击下方保存按钮并继续下一局游戏。</string>
     <string name="over_score_alert">不能超过%1$s韩元。</string>
     <string name="over_point_alert">GoStop一局最高可获得的分数为%1$s分。</string>
-    <string name="over_page_alert">不能超过%1$d张。</string>
     <string name="three_fuck_title">出现三连Ppeok</string>
     <string name="three_fuck_text">是否将三连Ppeok玩家直接判定为获胜？</string>
-    <string name="over_game_name_alert">不能超过16个字符。</string>
     <string name="over_player_name_alert">不能超过12个字符。</string>
-    <string name="error_msg_phase_not_exist">不存在的阶段。</string>
     <string name="rule_help_title">金额设置帮助</string>
     <string name="rule_help_subtitle">开局前请确认各项的结算标准</string>
     <string name="rule_help_badge_required">必填</string>
@@ -84,11 +69,8 @@
     <string name="rule_help_ddadak_note">* 与Ppeok不同，连续双吃没有额外奖金。</string>
     <string name="rule_help_selling_desc">4人局时由1名休息玩家按设定单价出售手牌中的光牌与双皮</string>
     <string name="rule_help_manual_shortcut">查看完整GoStop说明书 →</string>
-    <string name="dialog_text_complete">是否计算本回合的金额结算？</string>
     <string name="manual_title">计分规则</string>
     <string name="manual">GoStop说明书</string>
-    <string name="ad_error">无法加载广告。</string>
-    <string name="msg_network">如需继续使用，请连接网络。</string>
     <string name="player_format">玩家 %1$d</string>
     <string name="share">分享</string>
     <string name="back">返回</string>
@@ -104,12 +86,10 @@
     <string name="next_step_1">下一步 (1/3)</string>
     <string name="next_step_2">下一步 (2/3)</string>
     <string name="next_step_3">下一步 (3/3)</string>
-    <string name="calculation_result_title">计算结果</string>
 
     <!-- 新增补充资源 -->
     <string name="confirm">确认</string>
     <string name="close">关闭</string>
-    <string name="guide_title">GoStop计算器使用指南</string>
     <string name="empty_playing_game">当前没有进行中的游戏。</string>
     <string name="start_new_game_prompt">开始一场新游戏吧！</string>
     <string name="max_player_alert">最多可选择10名玩家。</string>
@@ -133,8 +113,6 @@
     <string name="rule_script_essential">此为必填项。</string>
     <string name="rule_script_sell_four_players">仅在4人游玩时适用。</string>
     <string name="trace_base_score">基础分数</string>
-    <string name="settlement_receive_format">应向%1$s收取%2$s。</string>
-    <string name="settlement_pay_format">应向%1$s支付%2$s。</string>
     <string name="person_unit">人</string>
     <string name="bak_unit">罚</string>
     <string name="base_label">基础</string>

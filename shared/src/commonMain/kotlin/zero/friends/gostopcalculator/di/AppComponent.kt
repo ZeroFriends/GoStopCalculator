@@ -12,7 +12,6 @@ import zero.friends.gostopcalculator.ui.board.result.ResultViewModel
 import zero.friends.gostopcalculator.ui.board.result.RoundTraceFormatter
 import zero.friends.gostopcalculator.ui.board.result.ScreenType
 import zero.friends.gostopcalculator.ui.board.score.ScoreViewModel
-import zero.friends.gostopcalculator.ui.board.score.end.EndViewModel
 import zero.friends.gostopcalculator.ui.history.HistoryViewModel
 import zero.friends.gostopcalculator.ui.precondition.PlayerViewModel
 import zero.friends.gostopcalculator.ui.precondition.RuleViewModel
@@ -62,7 +61,6 @@ abstract class AppComponent(
     abstract val prepareViewModelFactory: (gameId: Long) -> PrepareViewModel
     abstract val ruleLogViewModelFactory: (gameId: Long) -> RuleLogViewModel
     abstract val scoreViewModelFactory: (gameId: Long, roundId: Long) -> ScoreViewModel
-    abstract val endViewModelFactory: (gameId: Long, roundId: Long) -> EndViewModel
     abstract val resultViewModelFactory: (gameId: Long, roundId: Long, initialScreenType: ScreenType?) -> ResultViewModel
 }
 

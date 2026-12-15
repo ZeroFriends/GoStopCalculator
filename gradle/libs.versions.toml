@@ -1,7 +1,6 @@
 [versions]
 # SDK Versions
 compileSdk = "37"
-buildTools = "30.0.3"
 minSdk = "26"
 targetSdk = "36"
 versionCode = "25"
@@ -16,14 +15,12 @@ crashlytics = "3.0.7"
 
 # AndroidX Versions
 androidxCore = "1.19.0"
-androidxStartup = "1.2.0"
 androidxActivity = "1.13.0"
 androidxFragment = "1.8.9"
 androidxMaterial = "1.14.0"
 androidxConstraintCompose = "1.1.1"
 androidxLifecycle = "2.11.0"
 androidxRoom = "2.8.4"
-androidxWork = "2.11.2"
 
 # Navigation
 navigation = "2.9.8"
@@ -42,7 +39,6 @@ firebaseAnalytics = "23.2.0"
 firebaseCrashlytics = "19.4.4"
 
 # Other
-lottie = "6.7.1"
 timber = "5.0.1"
 inject = "1"
 adsMobileSdk = "1.7.0"
@@ -55,7 +51,6 @@ junit = "4.13.2"
 [libraries]
 # AndroidX
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
-androidx-startup = { module = "androidx.startup:startup-runtime", version.ref = "androidxStartup" }
 androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "androidxActivity" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
 androidx-fragment = { module = "androidx.fragment:fragment-ktx", version.ref = "androidxFragment" }
@@ -71,7 +66,6 @@ androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "androidxRoom" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "androidxRoom" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "androidxRoom" }
-androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "androidxWork" }
 
 # Navigation
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
@@ -89,7 +83,6 @@ compose-multiplatform-components-resources = { module = "org.jetbrains.compose.c
 
 # Kotlin
 kotlin-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
-kotlin-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlin-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlin-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
@@ -107,7 +100,6 @@ firebase-config = { module = "com.google.firebase:firebase-config" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics-ktx", version.ref = "firebaseCrashlytics" }
 
 # Other
-lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 javax-inject = { module = "javax.inject:javax.inject", version.ref = "inject" }
 ads-mobile-sdk = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "adsMobileSdk" }

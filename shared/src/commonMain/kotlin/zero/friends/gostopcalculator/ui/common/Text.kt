@@ -20,8 +20,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-val DarkGray = Color(0xFF757575)
+import zero.friends.gostopcalculator.theme.DarkGray
+import zero.friends.gostopcalculator.theme.OrangeyRed
 
 @Composable
 fun TitleText(modifier: Modifier = Modifier, text: String) {

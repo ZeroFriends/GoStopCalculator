@@ -1,12 +1,9 @@
 <resources>
-    <string name="app_name">GoStop計算機</string>
-    <string name="company_name">ZEROFRIENDS</string>
     <string name="today_game">今日對局 👊</string>
     <string name="guide">指南</string>
     <string name="start">開始</string>
     <string name="history">HISTORY</string>
     <string name="progress">進行紀錄 🤝</string>
-    <string name="onodofu">小野道風</string>
     <string name="empty_game">尚未新增任何對局紀錄。</string>
     <string name="info_new_game_start">請點擊上方的「開始」按鈕建立新對局。</string>
     <string name="game_setting_title">對局設定 (%1$d/2)</string>
@@ -21,8 +18,6 @@
     <string name="edit">編輯</string>
     <string name="edit_name">修改名稱</string>
     <string name="created_at">建立日期</string>
-    <string name="playing">進行中</string>
-    <string name="playing_game">對局進行中</string>
     <string name="income_history">收支現況 👏</string>
     <string name="calculate_history">結算明細 ></string>
     <string name="calculate_history_text">結算明細</string>
@@ -41,7 +36,6 @@
     <string name="price_setting">金額設定</string>
     <string name="help">說明</string>
     <string name="won">韓元</string>
-    <string name="rule_name">規則名稱</string>
     <string name="rule_title">對局規則 💡</string>
     <string name="rule_title_text">對局規則</string>
     <string name="rule_subtitle">此為對局時套用的計算金額。\n請留意金額設定，避免過度賭博 :)</string>
@@ -49,24 +43,15 @@
     <string name="delete">刪除</string>
     <string name="cancel">取消</string>
     <string name="fail_over_gamer">無法進行 5 人以上的對局。</string>
-    <string name="sell_shine">賣光</string>
-    <string name="sell_shine_description">4 人遊玩時必須由 1 人賣光牌才能進行。請選擇賣光牌的玩家。</string>
     <string name="page">張</string>
     <string name="point">分</string>
     <string name="go">Go</string>
     <string name="save">儲存</string>
-    <string name="end_game">結束對局</string>
-    <string name="sum_score">累計金額 👍</string>
-    <string name="congratulation">辛苦了！</string>
-    <string name="end_description">請點擊下方的「儲存」按鈕以進行下一局。</string>
     <string name="over_score_alert">不得超過 %1$s韓元。</string>
     <string name="over_point_alert">Go-Stop 可獲得的最高分數為 %1$s分。</string>
-    <string name="over_page_alert">不得超過 %1$d張。</string>
     <string name="three_fuck_title">出現三連撞。</string>
     <string name="three_fuck_text">要將達成三連撞的玩家判為勝利嗎？</string>
-    <string name="over_game_name_alert">不得超過 16 個字元。</string>
     <string name="over_player_name_alert">不得超過 12 個字元。</string>
-    <string name="error_msg_phase_not_exist">不存在的階段。</string>
     <string name="rule_help_title">金額設定說明</string>
     <string name="rule_help_subtitle">開局前請先確認各項目的結算標準</string>
     <string name="rule_help_badge_required">必填</string>
@@ -84,11 +69,8 @@
     <string name="rule_help_ddadak_note">* 與撞牌不同，連續四吃沒有額外加碼金。</string>
     <string name="rule_help_selling_desc">4 人對局時，1 位輪休玩家依每張設定金額賣出手中的光牌與雙皮</string>
     <string name="rule_help_manual_shortcut">查看完整 Go-Stop 說明書 →</string>
-    <string name="dialog_text_complete">要結算本回合的金額嗎？</string>
     <string name="manual_title">計分方式</string>
     <string name="manual">Go-Stop 說明書</string>
-    <string name="ad_error">無法載入廣告。</string>
-    <string name="msg_network">請連接網路以繼續使用。</string>
     <string name="player_format">玩家 %1$d</string>
     <string name="share">分享</string>
     <string name="back">返回</string>
@@ -104,12 +86,10 @@
     <string name="next_step_1">下一步 (1/3)</string>
     <string name="next_step_2">下一步 (2/3)</string>
     <string name="next_step_3">下一步 (3/3)</string>
-    <string name="calculation_result_title">計算結果</string>
 
     <!-- 新增補充資源 -->
     <string name="confirm">確認</string>
     <string name="close">關閉</string>
-    <string name="guide_title">GoStop計算機使用指南</string>
     <string name="empty_playing_game">目前沒有進行中的對局。</string>
     <string name="start_new_game_prompt">開始一場全新對局吧！</string>
     <string name="max_player_alert">最多可選擇 10 位玩家。</string>
@@ -133,8 +113,6 @@
     <string name="rule_script_essential">為必填項目。</string>
     <string name="rule_script_sell_four_players">僅適用於 4 人遊玩時。</string>
     <string name="trace_base_score">基本分數</string>
-    <string name="settlement_receive_format">應向 %1$s 收取 %2$s。</string>
-    <string name="settlement_pay_format">應支付給 %1$s %2$s。</string>
     <string name="person_unit">人</string>
     <string name="bak_unit">罰</string>
     <string name="base_label">基本</string>

@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.hypot
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import zero.friends.domain.model.Game
 import zero.friends.domain.model.PlayerResult
 import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.calculate_history

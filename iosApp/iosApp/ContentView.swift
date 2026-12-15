@@ -504,14 +504,6 @@ final class NativeNavigationController: UINavigationController, UINavigationCont
         }
     }
 
-    func pop() {
-        DispatchQueue.main.async {
-            if self.viewControllers.count > 1 {
-                self.popViewController(animated: true)
-            }
-        }
-    }
-
     func pop(from expectedVC: UIViewController) {
         DispatchQueue.main.async {
             guard self.topViewController === expectedVC, self.viewControllers.count > 1 else {

@@ -48,7 +48,6 @@ import zero.friends.gostopcalculator.shared.generated.resources.start
 import zero.friends.gostopcalculator.theme.OrangeyRed
 import zero.friends.gostopcalculator.ui.common.BackHandler
 import zero.friends.gostopcalculator.ui.common.CenterTextTopBar
-import zero.friends.gostopcalculator.ui.common.SystemBarAppearance
 import zero.friends.gostopcalculator.ui.dialog.FullScreenDialog
 
 @Composable

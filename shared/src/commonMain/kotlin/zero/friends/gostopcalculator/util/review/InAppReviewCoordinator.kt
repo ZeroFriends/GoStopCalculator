@@ -75,14 +75,6 @@ class InAppReviewCoordinator(
         isResultScreenActive = false
     }
 
-    fun markResultScreenViewed() {
-        hasPendingPostResultReview = true
-    }
-
-    fun clearPendingPostResultReview() {
-        hasPendingPostResultReview = false
-    }
-
     fun clearPendingShareReview() {
         pendingShareLaunchedAt = null
     }
