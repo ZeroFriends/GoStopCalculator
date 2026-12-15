@@ -450,4 +450,8 @@
     <string name="network_gate_continue_countdown">Xem ngoại tuyến (%1$d giây)</string>
     <string name="network_gate_continue_button">Xem ngoại tuyến</string>
     <string name="prepare_create_round_error">Không thể tạo ván mới. Vui lòng thử lại.</string>
+    <string name="force_update_badge">Cập nhật bắt buộc</string>
+    <string name="force_update_title">Đã có phiên bản mới</string>
+    <string name="force_update_description">Vui lòng cập nhật lên phiên bản mới nhất trên cửa hàng để tính điểm ổn định và chính xác.</string>
+    <string name="force_update_button">Cập nhật ngay</string>
 </resources>

@@ -7,4 +7,8 @@ interface AppPreference {
     fun incrementCompletedRoundCount(): Int
     fun getLastReviewRequestedAtMillis(): Long
     fun setLastReviewRequestedAtMillis(timestampMillis: Long)
+    fun getCachedMinRequiredBuild(): Long
+    fun setCachedMinRequiredBuild(buildNumber: Long)
+    fun getCachedForceUpdateStoreUrl(): String
+    fun setCachedForceUpdateStoreUrl(storeUrl: String)
 }

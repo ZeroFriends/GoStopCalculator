@@ -20,6 +20,8 @@ import zero.friends.gostopcalculator.ui.board.score.selling.SellingScreen
 import zero.friends.gostopcalculator.ui.board.score.winner.WinnerScreen
 
 import zero.friends.gostopcalculator.ui.common.BackHandler
+import zero.friends.gostopcalculator.util.analytics.GoStopScreenName
+import zero.friends.gostopcalculator.util.analytics.TrackScreenView
 
 @Composable
 fun ScoreScreen(
@@ -44,6 +46,24 @@ fun ScoreScreen(
     val uiState by scoreViewModel.uiState().collectAsState()
     val scope = rememberCoroutineScope()
     val defaultManualTab = defaultManualTabForPhase(uiState.phase).index
+    val isPhaseReady = uiState.playerResults.isNotEmpty()
+    val showSellingInfoModal = openExtraDialog && uiState.phase is Selling
+    val (phaseScreenName, phaseScreenClass) = when (uiState.phase) {
+        is Selling -> GoStopScreenName.SCORE_SELLING to "SellingScreen"
+        is Scoring -> GoStopScreenName.SCORE_SCORING to "ScoringScreen"
+        is Winner -> GoStopScreenName.SCORE_WINNER to "WinnerScreen"
+        is Loser -> GoStopScreenName.SCORE_LOSER to "LoserScreen"
+    }
+    TrackScreenView(
+        screenName = phaseScreenName,
+        screenClass = phaseScreenClass,
+        enabled = isPhaseReady && !openExtraDialog,
+    )
+    TrackScreenView(
+        screenName = GoStopScreenName.SELLING_INFO_MODAL,
+        screenClass = "SellingInfoDialog",
+        enabled = isPhaseReady && showSellingInfoModal,
+    )
 
     val openManualAction: () -> Unit = {
         if (onOpenManual != null) {

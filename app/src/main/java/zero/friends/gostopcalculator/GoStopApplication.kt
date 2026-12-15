@@ -1,21 +1,27 @@
 package zero.friends.gostopcalculator
 
 import android.app.Application
-import androidx.work.Configuration
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import timber.log.Timber
 import zero.friends.data.di.create
 import zero.friends.data.source.initAssetContext
 import zero.friends.data.source.initDatabaseContext
 import zero.friends.data.source.preference.initPreferenceContext
 import zero.friends.domain.usecase.calculate.audit.CalculationAuditReporterRegistry
+import zero.friends.gostopcalculator.ads.AndroidNativeAdSlotProvider
+import zero.friends.gostopcalculator.analytics.AndroidFirebaseAnalyticsTracker
 import zero.friends.gostopcalculator.audit.AndroidCrashlyticsCalculationAuditReporter
 import zero.friends.gostopcalculator.di.AndroidAppComponent
 import zero.friends.gostopcalculator.di.AppComponent
 import zero.friends.gostopcalculator.di.create
 import zero.friends.gostopcalculator.di.createAppComponent
 import zero.friends.gostopcalculator.review.PlayInAppReviewLauncher
+import zero.friends.gostopcalculator.ui.ads.NativeAdSlotProviderRegistry
+import zero.friends.gostopcalculator.update.AndroidForceUpdateGateway
 import zero.friends.gostopcalculator.util.ApplicationContextProvider
+import zero.friends.gostopcalculator.util.analytics.AnalyticsTrackerRegistry
 import zero.friends.gostopcalculator.util.review.InAppReviewLauncherRegistry
+import zero.friends.gostopcalculator.util.update.ForceUpdateGatewayRegistry
 
 class GoStopApplication : Application() {
 
@@ -39,7 +45,7 @@ class GoStopApplication : Application() {
         androidAppComponent = AndroidAppComponent::class.create(appComponent.dataComponent)
 
         if (BuildConfig.DEBUG) {
-            timber.log.Timber.plant(timber.log.Timber.DebugTree())
+            Timber.plant(Timber.DebugTree())
         }
 
         FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = !BuildConfig.DEBUG
@@ -56,9 +62,16 @@ class GoStopApplication : Application() {
             PlayInAppReviewLauncher(
                 application = this,
                 netWorkChecker = androidAppComponent.netWorkChecker,
-                isAdShowing = { androidAppComponent.isShowingAdNow() },
+                isAdShowing = {
+                    androidAppComponent.isShowingAdNow() ||
+                        appComponent.forceUpdateCoordinator.uiState.value.isUpdateRequired
+                },
             )
         )
+
+        ForceUpdateGatewayRegistry.install(AndroidForceUpdateGateway(this))
+        AnalyticsTrackerRegistry.install(AndroidFirebaseAnalyticsTracker(this))
+        NativeAdSlotProviderRegistry.install(AndroidNativeAdSlotProvider(androidAppComponent.netWorkChecker))
     }
 
     companion object {

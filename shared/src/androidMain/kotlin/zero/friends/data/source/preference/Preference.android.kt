@@ -50,9 +50,31 @@ actual class Preference actual constructor() : AppPreference {
         }
     }
 
+    actual override fun getCachedMinRequiredBuild(): Long {
+        return preferences.getLong(KEY_CACHED_MIN_REQUIRED_BUILD, 0L).coerceAtLeast(0L)
+    }
+
+    actual override fun setCachedMinRequiredBuild(buildNumber: Long) {
+        preferences.edit {
+            putLong(KEY_CACHED_MIN_REQUIRED_BUILD, buildNumber.coerceAtLeast(0L))
+        }
+    }
+
+    actual override fun getCachedForceUpdateStoreUrl(): String {
+        return preferences.getString(KEY_CACHED_FORCE_UPDATE_STORE_URL, "").orEmpty()
+    }
+
+    actual override fun setCachedForceUpdateStoreUrl(storeUrl: String) {
+        preferences.edit {
+            putString(KEY_CACHED_FORCE_UPDATE_STORE_URL, storeUrl)
+        }
+    }
+
     private companion object {
         const val KEY_COMPLETED_ROUND_COUNT = "COMPLETED_ROUND_COUNT"
         const val KEY_LAST_REVIEW_REQUESTED_AT_MILLIS = "LAST_REVIEW_REQUESTED_AT_MILLIS"
+        const val KEY_CACHED_MIN_REQUIRED_BUILD = "CACHED_MIN_REQUIRED_BUILD"
+        const val KEY_CACHED_FORCE_UPDATE_STORE_URL = "CACHED_FORCE_UPDATE_STORE_URL"
     }
 
 }

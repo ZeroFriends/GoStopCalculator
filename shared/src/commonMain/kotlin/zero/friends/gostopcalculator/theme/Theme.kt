@@ -14,17 +14,24 @@ private val ColorPalette = lightColors(
 )
 
 @Composable
-fun GoStopTheme(content: @Composable () -> Unit) {
+fun GoStopTheme(
+    backgroundColor: Color = ColorPalette.background,
+    content: @Composable () -> Unit,
+) {
     MaterialTheme(
         colors = ColorPalette,
         typography = Typography,
         shapes = Shapes,
     ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colors.background
-        ) {
+        if (backgroundColor == Color.Transparent || backgroundColor == Color.Unspecified) {
             content()
+        } else {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = backgroundColor,
+            ) {
+                content()
+            }
         }
     }
 }

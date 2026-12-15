@@ -127,12 +127,9 @@
 -keep class io.github.alexzhirkevich.** { *; }
 
 # ==============================================================================
-# Google Mobile Ads (AdMob)
+# Google Mobile Ads (GMA Next-Gen SDK)
 # ==============================================================================
--keep public class com.google.android.gms.ads.** {
-    public *;
-}
--keep public class com.google.ads.** {
+-keep public class com.google.android.libraries.ads.mobile.sdk.** {
     public *;
 }
 

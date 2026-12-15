@@ -45,7 +45,7 @@ firebaseCrashlytics = "19.4.4"
 lottie = "6.7.1"
 timber = "5.0.1"
 inject = "1"
-admob = "25.4.0"
+adsMobileSdk = "1.7.0"
 playReview = "2.0.2"
 compottie = "2.2.4"
 
@@ -103,13 +103,14 @@ androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version =
 # Firebase
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics", version.ref = "firebaseAnalytics" }
+firebase-config = { module = "com.google.firebase:firebase-config" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics-ktx", version.ref = "firebaseCrashlytics" }
 
 # Other
 lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 javax-inject = { module = "javax.inject:javax.inject", version.ref = "inject" }
-play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "admob" }
+ads-mobile-sdk = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "adsMobileSdk" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "playReview" }
 compottie = { module = "io.github.alexzhirkevich:compottie", version.ref = "compottie" }
 

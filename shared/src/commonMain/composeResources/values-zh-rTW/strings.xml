@@ -450,4 +450,8 @@
     <string name="network_gate_continue_countdown">離線繼續瀏覽 (%1$d秒)</string>
     <string name="network_gate_continue_button">離線繼續瀏覽</string>
     <string name="prepare_create_round_error">無法建立回合，請再試一次。</string>
+    <string name="force_update_badge">必須更新</string>
+    <string name="force_update_title">發現新版本</string>
+    <string name="force_update_description">為確保計分穩定與流暢體驗，請前往商店更新至最新版本。</string>
+    <string name="force_update_button">立即更新</string>
 </resources>

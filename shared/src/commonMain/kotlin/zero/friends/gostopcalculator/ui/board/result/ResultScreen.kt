@@ -27,8 +27,13 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -57,6 +63,10 @@ import zero.friends.domain.usecase.calculate.effectiveBakOptions
 import zero.friends.domain.usecase.calculate.isGoBakSoloCoverageMode
 import zero.friends.gostopcalculator.navigation.LocalNativeTopBarHeight
 import zero.friends.gostopcalculator.navigation.LocalUseNativeNavigation
+import zero.friends.gostopcalculator.ui.ads.GoStopAdPlacement
+import zero.friends.gostopcalculator.ui.ads.GoStopNativeAdCard
+import zero.friends.gostopcalculator.ui.ads.GoStopNativeAdSlotState
+import zero.friends.gostopcalculator.ui.ads.rememberGoStopNativeAdSlotState
 import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.calculate_history_text
 import zero.friends.gostopcalculator.shared.generated.resources.ic_hero_calculate
@@ -142,7 +152,8 @@ fun ResultScreen(
     uiState: ResultUiState,
     roundTraceFormatter: RoundTraceFormatter? = null,
     onBackClick: () -> Unit = {},
-    onShareClick: (GraphicsLayer) -> Unit = {}
+    onShareClick: (GraphicsLayer) -> Unit = {},
+    onShareCapture: (suspend (GraphicsLayer) -> Unit)? = null,
 ) {
     val stableOnBack = remember(onBackClick) { onBackClick }
     BackHandler(enabled = true) {
@@ -150,9 +161,31 @@ fun ResultScreen(
     }
 
     val graphicsLayer = rememberGraphicsLayer()
-    val stableOnShare = remember(graphicsLayer, onShareClick) {
-        { onShareClick(graphicsLayer) }
+    val adSlotState = rememberGoStopNativeAdSlotState(GoStopAdPlacement.RESULT_TOP_IN_FEED)
+    var isCapturingForShare by remember { mutableStateOf(false) }
+    val captureScope = rememberCoroutineScope()
+    val stableOnShare: () -> Unit = {
+        if (!isCapturingForShare) {
+            val wasAdLoaded = adSlotState.isLoaded
+            isCapturingForShare = true
+            captureScope.launch {
+                try {
+                    if (wasAdLoaded) {
+                        withFrameNanos { }
+                        withFrameNanos { }
+                    }
+                    if (onShareCapture != null) {
+                        onShareCapture(graphicsLayer)
+                    } else {
+                        onShareClick(graphicsLayer)
+                    }
+                } finally {
+                    isCapturingForShare = false
+                }
+            }
+        }
     }
+    val showTopAd = adSlotState.isLoaded && !isCapturingForShare
     val useNativeNavigation = LocalUseNativeNavigation.current
     val topBarPadding = if (useNativeNavigation) LocalNativeTopBarHeight.current else 0.dp
 
@@ -186,7 +219,9 @@ fun ResultScreen(
             ) {
                 ResultContent(
                     uiState = uiState,
-                    roundTraceFormatter = roundTraceFormatter
+                    roundTraceFormatter = roundTraceFormatter,
+                    adSlotState = adSlotState,
+                    showTopAd = showTopAd,
                 )
             }
             Spacer(modifier = Modifier.navigationBarsPadding())
@@ -197,7 +232,9 @@ fun ResultScreen(
 @Composable
 private fun ResultContent(
     uiState: ResultUiState,
-    roundTraceFormatter: RoundTraceFormatter?
+    roundTraceFormatter: RoundTraceFormatter?,
+    adSlotState: GoStopNativeAdSlotState,
+    showTopAd: Boolean,
 ) {
     val isCalculateMode = when (uiState.screenType) {
         ScreenType.CALCULATE, ScreenType.Calculate -> true
@@ -217,6 +254,10 @@ private fun ResultContent(
                 subtitle = stringResource(Res.string.result_settlement_subtitle),
                 playerCount = uiState.gamers.size,
             )
+
+            if (showTopAd) {
+                GoStopNativeAdCard(state = adSlotState)
+            }
 
             if (uiState.gamers.isNotEmpty()) {
                 ResultSectionHeader(
@@ -274,6 +315,10 @@ private fun ResultContent(
                 playerCount = uiState.gamers.size,
                 potSummary = potSummary,
             )
+
+            if (showTopAd) {
+                GoStopNativeAdCard(state = adSlotState)
+            }
 
             if (uiState.gamers.isNotEmpty()) {
                 ResultSectionHeader(

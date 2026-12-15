@@ -450,4 +450,8 @@
     <string name="network_gate_continue_countdown">Continue offline (%1$ds)</string>
     <string name="network_gate_continue_button">Continue offline</string>
     <string name="prepare_create_round_error">Failed to create round. Please try again.</string>
+    <string name="force_update_badge">Required Update</string>
+    <string name="force_update_title">A new version is available</string>
+    <string name="force_update_description">Please update to the latest version in the store for stable and accurate score calculation.</string>
+    <string name="force_update_button">Update now</string>
 </resources>

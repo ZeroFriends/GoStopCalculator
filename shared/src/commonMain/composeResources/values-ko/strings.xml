@@ -450,4 +450,8 @@
     <string name="network_gate_continue_countdown">오프라인으로 계속 보기 (%1$d초)</string>
     <string name="network_gate_continue_button">오프라인으로 계속 보기</string>
     <string name="prepare_create_round_error">라운드를 생성하지 못했습니다. 다시 시도해 주세요.</string>
+    <string name="force_update_badge">필수 업데이트</string>
+    <string name="force_update_title">새 버전이 출시되었습니다</string>
+    <string name="force_update_description">안정적인 점수 계산과 원활한 이용을 위해 스토어에서 최신 버전으로 업데이트해 주세요.</string>
+    <string name="force_update_button">업데이트하기</string>
 </resources>

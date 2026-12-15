@@ -102,6 +102,10 @@ class ScoreViewModelTest {
         override fun setLastReviewRequestedAtMillis(timestampMillis: Long) {
             lastRequestedAtMillis = timestampMillis
         }
+        override fun getCachedMinRequiredBuild(): Long = 0L
+        override fun setCachedMinRequiredBuild(buildNumber: Long) = Unit
+        override fun getCachedForceUpdateStoreUrl(): String = ""
+        override fun setCachedForceUpdateStoreUrl(storeUrl: String) = Unit
     }
 
     private fun createViewModel(

@@ -100,6 +100,9 @@ import zero.friends.gostopcalculator.navigation.LocalNativeTopBarHeight
 import zero.friends.gostopcalculator.navigation.LocalScreenVisible
 import zero.friends.gostopcalculator.navigation.LocalUseNativeNavigation
 import zero.friends.gostopcalculator.theme.Blue
+import zero.friends.gostopcalculator.ui.ads.GoStopAdPlacement
+import zero.friends.gostopcalculator.ui.ads.GoStopNativeAdCard
+import zero.friends.gostopcalculator.ui.ads.rememberGoStopNativeAdSlotState
 import zero.friends.gostopcalculator.ui.board.score.common.PlayerIndexBadge
 import zero.friends.gostopcalculator.ui.board.score.common.ResultSoftBlueBg
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreCanvasBg
@@ -301,6 +304,7 @@ private fun BoardScreen(
 ) {
     val useNativeNavigation = LocalUseNativeNavigation.current
     val nativeTopBarHeight = if (useNativeNavigation) LocalNativeTopBarHeight.current else 0.dp
+    val adSlotState = rememberGoStopNativeAdSlotState(GoStopAdPlacement.BOARD_IN_FEED)
     val historyListState = rememberLazyListState()
     val showTopGradient by remember { derivedStateOf { historyListState.canScrollBackward } }
     var isStartButtonVisible by remember { mutableStateOf(true) }
@@ -408,6 +412,12 @@ private fun BoardScreen(
                         players = uiState.playerResults,
                         onClickCalculated = { event(BoardEvent.OpenCalculated) }
                     )
+                }
+
+                if (adSlotState.isLoaded) {
+                    item(key = "board_native_ad", contentType = "native_ad") {
+                        GoStopNativeAdCard(state = adSlotState)
+                    }
                 }
 
                 item(key = "history_header", contentType = "history_header") {

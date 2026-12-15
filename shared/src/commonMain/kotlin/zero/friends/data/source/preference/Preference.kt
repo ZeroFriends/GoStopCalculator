@@ -9,6 +9,10 @@ expect class Preference() : AppPreference {
     override fun incrementCompletedRoundCount(): Int
     override fun getLastReviewRequestedAtMillis(): Long
     override fun setLastReviewRequestedAtMillis(timestampMillis: Long)
+    override fun getCachedMinRequiredBuild(): Long
+    override fun setCachedMinRequiredBuild(buildNumber: Long)
+    override fun getCachedForceUpdateStoreUrl(): String
+    override fun setCachedForceUpdateStoreUrl(storeUrl: String)
 }
 
 

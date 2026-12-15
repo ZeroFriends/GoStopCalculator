@@ -38,7 +38,11 @@
 
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-4169469417741632~3686449745" />
+            android:value="${ADMOB_APP_ID}" />
+
+        <meta-data
+            android:name="google_analytics_automatic_screen_reporting_enabled"
+            android:value="false" />
 
     </application>
 

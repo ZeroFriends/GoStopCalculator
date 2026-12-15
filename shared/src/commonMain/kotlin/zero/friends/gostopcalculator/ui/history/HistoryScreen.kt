@@ -97,6 +97,9 @@ import zero.friends.gostopcalculator.shared.generated.resources.rename_game_help
 import zero.friends.gostopcalculator.shared.generated.resources.rename_game_placeholder
 import zero.friends.gostopcalculator.shared.generated.resources.start
 import zero.friends.gostopcalculator.shared.generated.resources.today_game
+import zero.friends.gostopcalculator.ui.ads.GoStopAdPlacement
+import zero.friends.gostopcalculator.ui.ads.GoStopNativeAdBottomDock
+import zero.friends.gostopcalculator.ui.ads.rememberGoStopNativeAdSlotState
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreMutedText
 import zero.friends.gostopcalculator.ui.board.score.common.ScorePrimaryRed
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreSoftPinkBg
@@ -114,6 +117,8 @@ import zero.friends.gostopcalculator.ui.dialog.ItemActionBottomSheet
 import zero.friends.gostopcalculator.ui.dialog.RenameDialog
 import zero.friends.gostopcalculator.ui.history.guide.GuideFullScreenDialog
 import zero.friends.gostopcalculator.util.GoogleAdmob
+import zero.friends.gostopcalculator.util.analytics.GoStopScreenName
+import zero.friends.gostopcalculator.util.analytics.TrackScreenView
 
 private sealed class HistoryEvent {
 
@@ -145,6 +150,17 @@ fun HistoryScreen(
         mutableStateOf(false)
     }
     val showGuide = manualShowGuide || uiState.isFirstStart
+
+    TrackScreenView(
+        screenName = GoStopScreenName.HISTORY,
+        screenClass = "HistoryScreen",
+        enabled = !showGuide,
+    )
+    TrackScreenView(
+        screenName = GoStopScreenName.GUIDE_ONBOARDING,
+        screenClass = "GuideFullScreenDialog",
+        enabled = showGuide,
+    )
 
     val actionSheetGame = actionSheetGameId?.let { id -> uiState.games.firstOrNull { it.id == id } }
     val sheetGame = (actionSheetGameId ?: lastSheetGameId)?.let { id ->
@@ -267,7 +283,19 @@ private fun HistoryScreenContent(
         )
     }
 
-    Scaffold { innerPadding ->
+    val adSlotState = rememberGoStopNativeAdSlotState(
+        placement = GoStopAdPlacement.HISTORY_BOTTOM_DOCK,
+        enabled = !isGuideVisible,
+    )
+    val showBottomAdDock = adSlotState.isLoaded && !isGuideVisible
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomAdDock) {
+                GoStopNativeAdBottomDock(state = adSlotState)
+            }
+        }
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -284,6 +312,7 @@ private fun HistoryScreenContent(
 
             History(
                 games = uiState.games,
+                hasBottomDock = showBottomAdDock,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -384,6 +413,7 @@ private fun NewGame(
 @Composable
 private fun History(
     games: List<Game>,
+    hasBottomDock: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: (Game) -> Unit,
     onClickMore: (Game) -> Unit,
@@ -589,8 +619,10 @@ private fun History(
                         },
                     )
                 }
-                item(key = "history_bottom_spacer", contentType = "spacer") {
-                    Spacer(modifier = Modifier.navigationBarsPadding())
+                if (!hasBottomDock) {
+                    item(key = "history_bottom_spacer", contentType = "spacer") {
+                        Spacer(modifier = Modifier.navigationBarsPadding())
+                    }
                 }
             }
         }

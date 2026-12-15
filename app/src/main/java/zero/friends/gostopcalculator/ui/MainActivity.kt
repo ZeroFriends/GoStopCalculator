@@ -1,5 +1,6 @@
 package zero.friends.gostopcalculator.ui
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,17 +14,20 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import com.google.android.gms.ads.MobileAds
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import zero.friends.gostopcalculator.BuildConfig
+import zero.friends.gostopcalculator.GoogleAdmob
 import zero.friends.gostopcalculator.GoStopApplication
+import zero.friends.gostopcalculator.ads.MobileAdsSdkInitializer
 import zero.friends.gostopcalculator.navigation.AppNavigator
+import zero.friends.gostopcalculator.update.AndroidForceUpdateGateway
 import zero.friends.gostopcalculator.util.log
+import zero.friends.gostopcalculator.util.update.ForceUpdateGatewayRegistry
 
 class MainActivity : ComponentActivity() {
     private var resumeReviewJob: Job? = null
+    private var forceUpdateJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,16 +42,28 @@ class MainActivity : ComponentActivity() {
             ),
         )
 
+        syncTestLaunchFlags(intent)
+
         val app = application as? GoStopApplication
         if (savedInstanceState != null) {
             app?.appComponent?.inAppReviewCoordinator?.clearPendingShareReview()
         }
         lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                val appComponent = app?.appComponent ?: return
+                forceUpdateJob?.cancel()
+                forceUpdateJob = lifecycleScope.launch {
+                    appComponent.forceUpdateCoordinator.checkForUpdate()
+                }
+            }
+
             override fun onResume(owner: LifecycleOwner) {
-                val coordinator = app?.appComponent?.inAppReviewCoordinator ?: return
+                val appComponent = app?.appComponent ?: return
                 resumeReviewJob?.cancel()
                 resumeReviewJob = lifecycleScope.launch {
-                    coordinator.onAppResumedAfterShare()
+                    appComponent.inAppReviewCoordinator.onAppResumedAfterShare {
+                        appComponent.forceUpdateCoordinator.uiState.value.isUpdateRequired
+                    }
                 }
             }
 
@@ -55,19 +71,14 @@ class MainActivity : ComponentActivity() {
                 resumeReviewJob?.cancel()
                 resumeReviewJob = null
             }
-        })
-        val appContext = applicationContext
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
-                MobileAds.initialize(appContext) { status ->
-                    log.d("MobileAds.initialize completed. status=$status")
-                    lifecycleScope.launch(Dispatchers.Main) {
-                        app?.androidAppComponent?.googleAdmob?.reload()
-                    }
-                }
-            }.onFailure { error ->
-                log.e("MobileAds.initialize failed: ${error.message}")
+
+            override fun onStop(owner: LifecycleOwner) {
+                forceUpdateJob?.cancel()
+                forceUpdateJob = null
             }
+        })
+        MobileAdsSdkInitializer.ensureInitialized(applicationContext) {
+            app?.androidAppComponent?.googleAdmob?.reload()
         }
 
         setContent {
@@ -121,4 +132,25 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        syncTestLaunchFlags(intent)
+    }
+
+    private fun syncTestLaunchFlags(intent: Intent?) {
+        if (!BuildConfig.DEBUG || intent == null) return
+        if (intent.hasBooleanFlag("DISABLE_FORCE_UPDATE")) {
+            (ForceUpdateGatewayRegistry.current() as? AndroidForceUpdateGateway)?.setDisabledForTesting(true)
+        }
+        if (intent.hasBooleanFlag("DISABLE_ADS")) {
+            GoogleAdmob.isDebugAdEnabled = false
+        } else if (intent.hasBooleanFlag("ENABLE_DEBUG_ADS")) {
+            GoogleAdmob.isDebugAdEnabled = true
+        }
+    }
+
+    private fun Intent.hasBooleanFlag(key: String): Boolean =
+        getBooleanExtra(key, false) || getStringExtra(key).equals("true", ignoreCase = true)
 }

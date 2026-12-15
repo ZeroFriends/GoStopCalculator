@@ -84,27 +84,42 @@ prepare_platform_scenarios() {
 prepare_platform_scenarios "$ANDROID_WORK_DIR" 's/^([[:space:]]*clearState:[[:space:]]*)true/\1false/'
 prepare_platform_scenarios "$IOS_WORK_DIR" 's/^appId: zero\.friends\.gostopcalculator$/appId: zero.friends.gostopcalculator.iosApp/'
 
-# iOS 시뮬레이터 Debug 빌드에서 StoreKit 인앱 리뷰 팝업으로 E2E가 중단되지 않도록 비활성 인자 주입
-inject_ios_disable_review_arg() {
+# Android / iOS E2E 실행 시 인앱 리뷰/강제 업데이트 팝업으로 시나리오가 중단되지 않도록 비활성 인자 주입
+inject_e2e_disable_args() {
     local dest_dir="$1"
-    python3 - "$dest_dir" <<'PY'
+    local keys_csv="$2"
+    python3 - "$dest_dir" "$keys_csv" <<'PY'
 import pathlib, re, sys
 
 root = pathlib.Path(sys.argv[1])
+keys = [k.strip() for k in sys.argv[2].split(",") if k.strip()]
 pattern = re.compile(r'^([ \t]*)stopApp:[ \t]*true[ \t]*$', re.MULTILINE)
+args_block_re = re.compile(r'^([ \t]*)arguments:[ \t]*$', re.MULTILINE)
+
 for yaml_path in root.rglob("*.yaml"):
     text = yaml_path.read_text(encoding="utf-8")
-    if "launchApp:" not in text or "DISABLE_IN_APP_REVIEW" in text:
+    if "launchApp:" not in text:
         continue
-    updated = pattern.sub(
-        r'\1stopApp: true\n\1arguments:\n\1  DISABLE_IN_APP_REVIEW: "true"',
-        text,
-    )
+    missing = [k for k in keys if k not in text]
+    if not missing:
+        continue
+    if args_block_re.search(text):
+        updated = args_block_re.sub(
+            lambda m: m.group(0) + "".join(f'\n{m.group(1)}  {k}: "true"' for k in missing),
+            text,
+            count=1,
+        )
+    else:
+        updated = pattern.sub(
+            lambda m: m.group(0) + f'\n{m.group(1)}arguments:' + "".join(f'\n{m.group(1)}  {k}: "true"' for k in missing),
+            text,
+        )
     if updated != text:
         yaml_path.write_text(updated, encoding="utf-8")
 PY
 }
-inject_ios_disable_review_arg "$IOS_WORK_DIR"
+inject_e2e_disable_args "$ANDROID_WORK_DIR" "DISABLE_FORCE_UPDATE"
+inject_e2e_disable_args "$IOS_WORK_DIR" "DISABLE_IN_APP_REVIEW,DISABLE_FORCE_UPDATE"
 
 reset_android_app_state() {
     local dev="$1"

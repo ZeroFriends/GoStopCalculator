@@ -450,4 +450,8 @@
     <string name="network_gate_continue_countdown">オフラインで続行 (%1$d秒)</string>
     <string name="network_gate_continue_button">オフラインで続行</string>
     <string name="prepare_create_round_error">ラウンドを作成できませんでした。もう一度お試しください。</string>
+    <string name="force_update_badge">必須アップデート</string>
+    <string name="force_update_title">新しいバージョンがリリースされました</string>
+    <string name="force_update_description">安定した点数計算と快適なご利用のため、ストアから最新バージョンへアップデートしてください。</string>
+    <string name="force_update_button">アップデートする</string>
 </resources>

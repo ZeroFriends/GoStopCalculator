@@ -20,6 +20,8 @@ import zero.friends.gostopcalculator.ui.history.guide.GuideViewModel
 import zero.friends.gostopcalculator.util.ScreenCaptureManager
 import zero.friends.gostopcalculator.util.review.InAppReviewCoordinator
 import zero.friends.gostopcalculator.util.review.InAppReviewLauncherRegistry
+import zero.friends.gostopcalculator.util.update.ForceUpdateCoordinator
+import zero.friends.gostopcalculator.util.update.ForceUpdateGatewayRegistry
 
 @Component
 abstract class AppComponent(
@@ -37,6 +39,12 @@ abstract class AppComponent(
             launcher = InAppReviewLauncherRegistry.delegatingLauncher(),
         )
     }
+    val forceUpdateCoordinator: ForceUpdateCoordinator by lazy {
+        ForceUpdateCoordinator(
+            appPreference = dataComponent.appPreference,
+            gateway = ForceUpdateGatewayRegistry.delegatingGateway(),
+        )
+    }
     abstract val roundTraceFormatter: RoundTraceFormatter
     abstract val cleanEmptyRoundsUseCase: CleanEmptyRoundsUseCase
 
@@ -45,6 +53,9 @@ abstract class AppComponent(
 
     @Provides
     fun provideInAppReviewCoordinator(): InAppReviewCoordinator = inAppReviewCoordinator
+
+    @Provides
+    fun provideForceUpdateCoordinator(): ForceUpdateCoordinator = forceUpdateCoordinator
 
     abstract val ruleViewModelFactory: (players: List<Player>, gameName: String) -> RuleViewModel
     abstract val boardViewModelFactory: (gameId: Long) -> BoardViewModel

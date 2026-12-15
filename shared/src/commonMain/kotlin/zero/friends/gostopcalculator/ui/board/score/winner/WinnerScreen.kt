@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +65,10 @@ import zero.friends.gostopcalculator.shared.generated.resources.winner_status_co
 import zero.friends.gostopcalculator.shared.generated.resources.winner_sub_highlight
 import zero.friends.gostopcalculator.shared.generated.resources.winner_sub_text
 import zero.friends.gostopcalculator.shared.generated.resources.winner_total_multiplier_format
+import zero.friends.gostopcalculator.ui.ads.GoStopAdPlacement
+import zero.friends.gostopcalculator.ui.ads.GoStopNativeAdSlotState
+import zero.friends.gostopcalculator.ui.ads.goStopNativeAdFooterItem
+import zero.friends.gostopcalculator.ui.ads.rememberGoStopNativeAdSlotState
 import zero.friends.gostopcalculator.ui.board.score.common.CompactNumericInputBox
 import zero.friends.gostopcalculator.ui.board.score.common.DashedGamerCard
 import zero.friends.gostopcalculator.ui.board.score.common.GamerListHeader
@@ -97,6 +104,10 @@ fun WinnerScreen(
     onCycleWinnerBomb: (Long) -> Unit,
     onShowManual: () -> Unit
 ) {
+    val adSlotState = rememberGoStopNativeAdSlotState(GoStopAdPlacement.WINNER_LIST_FOOTER)
+    val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val showFooterAd = adSlotState.isLoaded && !isImeVisible
+
     ScorePhaseLayout(
         gameTitle = game.name,
         mainText = stringResource(Res.string.winner_main_text),
@@ -112,6 +123,8 @@ fun WinnerScreen(
         WinnerGamerList(
             gamers = gamers,
             seller = seller,
+            adSlotState = adSlotState,
+            showFooterAd = showFooterAd,
             onAdjustWinnerPoint = onAdjustWinnerPoint,
             onUpdateWinnerPoint = onUpdateWinnerPoint,
             onUpdateWinnerGo = onUpdateWinnerGo,
@@ -126,6 +139,8 @@ fun WinnerScreen(
 private fun WinnerGamerList(
     gamers: List<Gamer>,
     seller: Gamer?,
+    adSlotState: GoStopNativeAdSlotState,
+    showFooterAd: Boolean,
     onAdjustWinnerPoint: (Long, Long) -> Unit,
     onUpdateWinnerPoint: (Long, Long) -> Unit,
     onUpdateWinnerGo: (Long, Long) -> Unit,
@@ -227,6 +242,12 @@ private fun WinnerGamerList(
                     )
                 }
             }
+
+            goStopNativeAdFooterItem(
+                key = "winner_native_ad",
+                state = adSlotState,
+                visible = showFooterAd,
+            )
         }
     }
 }

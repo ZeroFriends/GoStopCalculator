@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -192,6 +193,9 @@ import zero.friends.gostopcalculator.shared.generated.resources.selling_badge_ss
 import zero.friends.gostopcalculator.shared.generated.resources.selling_disclaimer
 import zero.friends.gostopcalculator.shared.generated.resources.selling_section_gwang
 import zero.friends.gostopcalculator.shared.generated.resources.selling_section_ssangpi
+import zero.friends.gostopcalculator.ui.ads.GoStopAdPlacement
+import zero.friends.gostopcalculator.ui.ads.GoStopNativeAdBottomDock
+import zero.friends.gostopcalculator.ui.ads.rememberGoStopNativeAdSlotState
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreBorderNeutral
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreCanvasBg
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreCardBorder
@@ -213,6 +217,8 @@ import zero.friends.gostopcalculator.ui.common.GoStopButton
 import zero.friends.gostopcalculator.ui.common.GoStopDivider
 import zero.friends.gostopcalculator.ui.common.enableTestTagsAsResourceId
 import zero.friends.gostopcalculator.ui.dialog.FullScreenDialog
+import zero.friends.gostopcalculator.util.analytics.GoStopScreenName
+import zero.friends.gostopcalculator.util.analytics.TrackScreenView
 
 private val AmberBg = Color(0xFFFFFBEB)
 private val AmberText = Color(0xFFB45309)
@@ -239,6 +245,11 @@ fun ManualScreen(
     initialTab: Int = 0,
     onBack: () -> Unit = {}
 ) {
+    TrackScreenView(
+        screenName = GoStopScreenName.MANUAL,
+        screenClass = "ManualScreen",
+    )
+
     BackHandler(enabled = true) {
         onBack()
     }
@@ -251,6 +262,8 @@ fun ManualScreen(
     var showSellingOnly by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val topBarPadding = if (LocalUseNativeNavigation.current) LocalNativeTopBarHeight.current else 0.dp
+    val adSlotState = rememberGoStopNativeAdSlotState(GoStopAdPlacement.MANUAL_BOTTOM_DOCK)
+    val hasBottomDock = adSlotState.isLoaded
 
     Scaffold(
         scaffoldState = rememberScaffoldState(),
@@ -260,6 +273,11 @@ fun ManualScreen(
                 onBack = onBack,
                 isRed = false
             )
+        },
+        bottomBar = {
+            if (hasBottomDock) {
+                GoStopNativeAdBottomDock(state = adSlotState)
+            }
         }
     ) { innerPadding ->
         Column(
@@ -306,15 +324,17 @@ fun ManualScreen(
             ) { page ->
                 when (ManualTab.fromIndex(page)) {
                     ManualTab.GameFlow -> GameFlowTab(
+                        hasBottomDock = hasBottomDock,
                         onOpenSellingCards = {
                             showSellingOnly = true
                             scope.launch { pagerState.animateScrollToPage(ManualTab.MonthlyCards.index) }
                         }
                     )
-                    ManualTab.CardScores -> CardScoresTab()
-                    ManualTab.GoAndBonus -> GoAndBonusTab()
-                    ManualTab.Penalties -> PenaltiesTab()
+                    ManualTab.CardScores -> CardScoresTab(hasBottomDock = hasBottomDock)
+                    ManualTab.GoAndBonus -> GoAndBonusTab(hasBottomDock = hasBottomDock)
+                    ManualTab.Penalties -> PenaltiesTab(hasBottomDock = hasBottomDock)
                     ManualTab.MonthlyCards -> MonthlyCardsTab(
+                        hasBottomDock = hasBottomDock,
                         showSellingOnly = showSellingOnly,
                         onToggleFilter = { showSellingOnly = it }
                     )
@@ -382,9 +402,10 @@ private fun ManualTabBar(
 private fun ManualPageList(
     modifier: Modifier = Modifier.fillMaxSize(),
     topPadding: Dp = 14.dp,
-    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+    hasBottomDock: Boolean = false,
+    content: LazyListScope.() -> Unit,
 ) {
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val navBarBottom = if (hasBottomDock) 0.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(
@@ -452,8 +473,11 @@ private fun ManualInfoBanner(text: String) {
 }
 
 @Composable
-private fun GameFlowTab(onOpenSellingCards: () -> Unit) {
-    ManualPageList {
+private fun GameFlowTab(
+    hasBottomDock: Boolean = false,
+    onOpenSellingCards: () -> Unit,
+) {
+    ManualPageList(hasBottomDock = hasBottomDock) {
         item(key = "setup_card", contentType = "manual_card") {
             ManualCard {
                 Row(
@@ -826,8 +850,8 @@ private fun TermTile(
 }
 
 @Composable
-private fun CardScoresTab() {
-    ManualPageList {
+private fun CardScoresTab(hasBottomDock: Boolean = false) {
+    ManualPageList(hasBottomDock = hasBottomDock) {
         item(key = "sec_gwang", contentType = "section_title") {
             ManualSectionTitle(stringResource(Res.string.manual_score_sec_gwang))
         }
@@ -968,8 +992,8 @@ private fun ScoreComboCard(
 }
 
 @Composable
-private fun GoAndBonusTab() {
-    ManualPageList {
+private fun GoAndBonusTab(hasBottomDock: Boolean = false) {
+    ManualPageList(hasBottomDock = hasBottomDock) {
         item(key = "sec_winner_bonus", contentType = "section_title") {
             ManualSectionTitle(stringResource(Res.string.manual_go_sec_winner))
         }
@@ -1071,9 +1095,9 @@ private fun GoAndBonusTab() {
 }
 
 @Composable
-private fun PenaltiesTab() {
+private fun PenaltiesTab(hasBottomDock: Boolean = false) {
     val x2Badge = stringResource(Res.string.manual_bak_x2_badge)
-    ManualPageList {
+    ManualPageList(hasBottomDock = hasBottomDock) {
         item(key = "bak_banner", contentType = "banner") {
             ManualInfoBanner(stringResource(Res.string.manual_bak_banner))
         }
@@ -1252,6 +1276,7 @@ private fun CompactSubRow(
 
 @Composable
 private fun MonthlyCardsTab(
+    hasBottomDock: Boolean = false,
     showSellingOnly: Boolean,
     onToggleFilter: (Boolean) -> Unit,
 ) {
@@ -1285,6 +1310,7 @@ private fun MonthlyCardsTab(
                 .weight(1f)
                 .fillMaxWidth(),
             topPadding = 6.dp,
+            hasBottomDock = hasBottomDock,
         ) {
             if (showSellingOnly) {
                 item(key = "selling_banner", contentType = "banner") {

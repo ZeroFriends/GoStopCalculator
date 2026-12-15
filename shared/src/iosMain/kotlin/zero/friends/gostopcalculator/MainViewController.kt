@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
@@ -22,6 +23,8 @@ import zero.friends.gostopcalculator.navigation.Route
 import zero.friends.gostopcalculator.navigation.RouteScreenContent
 import zero.friends.gostopcalculator.theme.GoStopTheme
 import zero.friends.gostopcalculator.navigation.AppNavigator
+import zero.friends.gostopcalculator.navigation.ScreenVisibilityProvider
+import zero.friends.gostopcalculator.ui.common.ForceUpdateFullScreenOverlay
 
 internal val sharedAppComponent: AppComponent by lazy { createAppComponent() }
 
@@ -57,6 +60,7 @@ fun MainViewController(): UIViewController = ComposeUIViewController(
 
 @Suppress("unused")
 fun RootViewController(
+    visibilityController: NativeVisibilityController,
     onNavigate: (NativeNavCommand) -> Unit,
 ): UIViewController = ComposeUIViewController(
     configure = {
@@ -64,10 +68,33 @@ fun RootViewController(
         onFocusBehavior = OnFocusBehavior.DoNothing
     }
 ) {
-    AppNavigator(
-        appComponent = sharedAppComponent,
-        onNativeNavigate = onNavigate,
-    )
+    CompositionLocalProvider(
+        LocalScreenVisible provides visibilityController.isVisible,
+    ) {
+        AppNavigator(
+            appComponent = sharedAppComponent,
+            onNativeNavigate = onNavigate,
+            showForceUpdateDialog = false,
+        )
+    }
+}
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Suppress("unused")
+fun ForceUpdateViewController(): UIViewController = ComposeUIViewController(
+    configure = {
+        opaque = false
+        enforceStrictPlistSanityCheck = false
+        onFocusBehavior = OnFocusBehavior.DoNothing
+    }
+) {
+    GoStopTheme(backgroundColor = Color.Transparent) {
+        ForceUpdateFullScreenOverlay(
+            onUpdateClick = {
+                sharedAppComponent.forceUpdateCoordinator.onUpdateClick()
+            },
+        )
+    }
 }
 
 @Suppress("unused")
@@ -121,12 +148,14 @@ private fun SingleScreenApp(
         LocalNativeTopBarUpdater provides onUpdateTopBar,
     ) {
         GoStopTheme {
-            RouteScreenContent(
-                route = route,
-                appComponent = appComponent,
-                onNavigate = onNavigate,
-                onBack = onGoBack,
-            )
+            ScreenVisibilityProvider(appComponent = appComponent) {
+                RouteScreenContent(
+                    route = route,
+                    appComponent = appComponent,
+                    onNavigate = onNavigate,
+                    onBack = onGoBack,
+                )
+            }
         }
     }
 }
