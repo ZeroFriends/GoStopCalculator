@@ -16,14 +16,9 @@ crashlytics = "3.0.7"
 # AndroidX Versions
 androidxCore = "1.19.0"
 androidxActivity = "1.13.0"
-androidxFragment = "1.8.9"
 androidxMaterial = "1.14.0"
-androidxConstraintCompose = "1.1.1"
 androidxLifecycle = "2.11.0"
 androidxRoom = "2.8.4"
-
-# Navigation
-navigation = "2.9.8"
 
 # Compose
 compose = "1.11.4"
@@ -40,7 +35,6 @@ firebaseCrashlytics = "19.4.4"
 
 # Other
 timber = "5.0.1"
-inject = "1"
 adsMobileSdk = "1.7.0"
 playReview = "2.0.2"
 compottie = "2.2.4"
@@ -53,9 +47,7 @@ junit = "4.13.2"
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
 androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "androidxActivity" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
-androidx-fragment = { module = "androidx.fragment:fragment-ktx", version.ref = "androidxFragment" }
 androidx-material = { module = "com.google.android.material:material", version.ref = "androidxMaterial" }
-androidx-constraintlayout-compose = { module = "androidx.constraintlayout:constraintlayout-compose", version.ref = "androidxConstraintCompose" }
 
 # Lifecycle
 androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "androidxLifecycle" }
@@ -64,11 +56,7 @@ androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-
 
 # Room
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "androidxRoom" }
-androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "androidxRoom" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "androidxRoom" }
-
-# Navigation
-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
 
 # Compose
 compose-ui = { module = "androidx.compose.ui:ui", version.ref = "compose" }
@@ -101,7 +89,6 @@ firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics-ktx"
 
 # Other
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
-javax-inject = { module = "javax.inject:javax.inject", version.ref = "inject" }
 ads-mobile-sdk = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "adsMobileSdk" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "playReview" }
 compottie = { module = "io.github.alexzhirkevich:compottie", version.ref = "compottie" }
@@ -114,7 +101,6 @@ android-application = { id = "com.android.application", version.ref = "androidGr
 android-library = { id = "com.android.library", version.ref = "androidGradlePlugin" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version = "1.11.1" }

@@ -121,8 +121,8 @@ class GoogleAdmob(
     init {
         isConnect = netWorkChecker.isCurrentlyConnected()
 
-        netWorkChecker { connected ->
-            scope.launch {
+        scope.launch {
+            netWorkChecker.isConnected.collect { connected ->
                 isConnect = connected
                 if (connected) {
                     retryCount = 0

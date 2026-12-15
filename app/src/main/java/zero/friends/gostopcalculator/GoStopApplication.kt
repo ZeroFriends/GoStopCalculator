@@ -3,8 +3,6 @@ package zero.friends.gostopcalculator
 import android.app.Application
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import timber.log.Timber
-import zero.friends.data.di.create
-import zero.friends.data.source.initAssetContext
 import zero.friends.data.source.initDatabaseContext
 import zero.friends.data.source.preference.initPreferenceContext
 import zero.friends.domain.usecase.calculate.audit.CalculationAuditReporterRegistry
@@ -36,7 +34,6 @@ class GoStopApplication : Application() {
         instance = this
 
         initDatabaseContext(this)
-        initAssetContext(this)
         initPreferenceContext(this)
         ApplicationContextProvider.init(this)
 

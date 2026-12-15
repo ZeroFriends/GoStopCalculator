@@ -6,24 +6,11 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
-    id("kotlin-parcelize")
 }
 
 android {
     namespace = "zero.friends.gostopcalculator"
     compileSdk = libs.versions.compileSdk.get().toInt()
-
-    sourceSets {
-        getByName("main") {
-            manifest.srcFile("src/main/AndroidManifest.xml")
-            java.srcDirs(
-                "src/main/java",
-                "src/androidMain/kotlin",
-                "src/commonMain/kotlin"
-            )
-            res.srcDirs("src/main/res")
-        }
-    }
 
     defaultConfig {
         applicationId = "zero.friends.gostopcalculator"
@@ -134,26 +121,18 @@ dependencies {
     implementation(libs.compose.multiplatform.ui)
     implementation(libs.compose.multiplatform.components.resources)
 
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.sqlite.bundled)
-
     implementation(libs.kotlin.coroutines.core)
-    implementation(libs.kotlin.serialization.json)
 
     implementation(libs.compose.ui)
     implementation(libs.compose.material)
-    implementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.tooling)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.material)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.fragment)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.constraintlayout.compose)
-    implementation(libs.navigation.compose)
-    implementation(libs.androidx.room.ktx)
     implementation(libs.timber)
     implementation(libs.kotlin.inject.runtime)
     implementation(project.dependencies.platform(libs.firebase.bom))

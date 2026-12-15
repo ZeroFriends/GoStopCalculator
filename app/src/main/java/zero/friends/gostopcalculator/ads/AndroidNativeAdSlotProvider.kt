@@ -22,8 +22,6 @@ import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import zero.friends.gostopcalculator.BuildConfig
 import zero.friends.gostopcalculator.NetWorkChecker
 import zero.friends.gostopcalculator.ui.ads.GoStopAdPlacement
@@ -37,17 +35,9 @@ import zero.friends.gostopcalculator.util.GoogleAdmob as SharedGoogleAdmob
  * network connectivity subscription across all screens to avoid NetworkCallback leaks.
  */
 class AndroidNativeAdSlotProvider(
-    netWorkChecker: NetWorkChecker,
+    private val netWorkChecker: NetWorkChecker,
 ) : NativeAdSlotProvider {
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val _isConnected = MutableStateFlow(netWorkChecker.isCurrentlyConnected())
-    private val isConnectedFlow = _isConnected.asStateFlow()
-
-    init {
-        netWorkChecker { connected ->
-            _isConnected.value = connected
-        }
-    }
 
     private class AndroidNativeAdSlotState(
         val placement: GoStopAdPlacement,
@@ -82,7 +72,7 @@ class AndroidNativeAdSlotProvider(
         val context = LocalContext.current
         val currentEnabled by rememberUpdatedState(enabled)
         val isSdkInitialized by MobileAdsSdkInitializer.isInitialized.collectAsState()
-        val isConnected by isConnectedFlow.collectAsState()
+        val isConnected by netWorkChecker.isConnected.collectAsState()
         val isDebugAdEnabled = SharedGoogleAdmob.isDebugAdEnabled
         val effectiveAdUnitId = if (!enabled) {
             null

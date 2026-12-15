@@ -2,6 +2,7 @@ package zero.friends.data.source.dao
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 import zero.friends.data.entity.RoundEntity
 import zero.friends.data.entity.RoundGamers
@@ -27,6 +28,7 @@ interface RoundDao : BaseDao<RoundEntity> {
     @Query("UPDATE RoundEntity SET name = :name WHERE id = :roundId")
     suspend fun updateRoundName(roundId: Long, name: String)
 
+    @Transaction
     @Query("SELECT * FROM RoundEntity WHERE id = :roundId")
     fun observeRoundGamers(roundId: Long): Flow<RoundGamers?>
 }
