@@ -775,4 +775,46 @@ class RoundTraceFormatterTest {
         assertTrue(!auxLines[0].formula.text.contains("Shake"))
         assertTrue(!auxLines[0].formula.text.contains("bak"))
     }
+
+    @Test
+    fun `toLines and toRoundBasePotSummary include nagari multiplier label alongside shake and bomb`() {
+        val nagariWinner = RoundTraceTerm(
+            gamerId = 1L,
+            label = "Winner",
+            amount = 2400,
+            factors = CalculationFactors(
+                isSeller = false,
+                baseScore = 3,
+                goCount = 0,
+                scorePerPoint = 100,
+                bakCount = 0,
+                fuckAmount = 0,
+                ddadakAmount = 0,
+                sellAmount = 0,
+                receiverCount = 1,
+                shakeCount = 1,
+                bombCount = 0,
+                nagariCount = 2,
+            ),
+            playerName = "Winner",
+            traceTags = listOf(TraceTag.WINNER),
+        )
+        val lines = formatter.toLines(listOf(nagariWinner), sampleTexts)
+        assertEquals(1, lines.size)
+        assertTrue(lines[0].formula.text.contains("x 2³(Nagari 2x·Shake)"))
+
+        val pot = formatter.toRoundBasePotSummary(
+            RoundTrace(
+                roundId = 1L,
+                gameId = 1L,
+                winnerId = 1L,
+                terms = listOf(nagariWinner),
+                totalAmount = 2400,
+            ),
+            sampleTexts,
+        )
+        assertNotNull(pot)
+        assertEquals("Base 3pts × 100won × 8x(Nagari 2x·Shake)", pot.formulaText)
+        assertEquals("2,400won", pot.potAmountText)
+    }
 }

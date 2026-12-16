@@ -229,4 +229,32 @@ class BuildRoundTraceUseCaseTest {
         assertEquals(-800, payerTerm.factors.goBakCoveredAmount)
         assertEquals(1, payerTerm.factors.bakCount)
     }
+
+    @Test
+    fun `nagariCount from declared winner propagates into CalculationFactors`() = runTest {
+        val gameId = 2L
+        val roundId = 2L
+        val winner = Gamer(
+            id = 1,
+            roundId = roundId,
+            name = "승자",
+            score = 3,
+            nagariCount = 2,
+            account = 1200,
+            winnerOption = WinnerOption.Winner,
+        )
+        val loser = Gamer(
+            id = 2,
+            roundId = roundId,
+            name = "패자",
+            account = -1200,
+        )
+        gamerRepository.setRoundGamers(roundId, listOf(winner, loser))
+        ruleRepository.setRules(gameId, listOf(Rule(name = Const.Rule.Score, score = 100)))
+
+        val trace = useCase(gameId, roundId)
+        assertNotNull(trace)
+        assertEquals(2, trace.terms.first { it.gamerId == winner.id }.factors.nagariCount)
+        assertEquals(2, trace.terms.first { it.gamerId == loser.id }.factors.nagariCount)
+    }
 }

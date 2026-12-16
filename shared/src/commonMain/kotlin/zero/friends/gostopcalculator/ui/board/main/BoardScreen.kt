@@ -72,6 +72,7 @@ import kotlin.math.hypot
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import zero.friends.domain.model.PlayerResult
+import zero.friends.domain.usecase.calculate.calculateNagariMultiplier
 import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.calculate_history
 import zero.friends.gostopcalculator.shared.generated.resources.delete
@@ -87,6 +88,9 @@ import zero.friends.gostopcalculator.shared.generated.resources.income_history
 import zero.friends.gostopcalculator.shared.generated.resources.info_game_start
 import zero.friends.gostopcalculator.shared.generated.resources.manage_round_label
 import zero.friends.gostopcalculator.shared.generated.resources.manual_entry_board
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_board_strip_more_cd
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_board_strip_single
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_board_strip_streak_format
 import zero.friends.gostopcalculator.shared.generated.resources.rename_confirm
 import zero.friends.gostopcalculator.shared.generated.resources.rename_round_action
 import zero.friends.gostopcalculator.shared.generated.resources.rename_round_helper_format
@@ -118,9 +122,11 @@ import zero.friends.gostopcalculator.ui.board.score.common.ScoreTextDark
 import zero.friends.gostopcalculator.ui.common.BackHandler
 import zero.friends.gostopcalculator.ui.common.CenterTextTopBar
 import zero.friends.gostopcalculator.ui.common.GoStopButton
+import zero.friends.gostopcalculator.ui.common.NagariFloatingStrip
 import zero.friends.gostopcalculator.ui.common.RoundBox
 import zero.friends.gostopcalculator.ui.dialog.BasicDialog
 import zero.friends.gostopcalculator.ui.dialog.ItemActionBottomSheet
+import zero.friends.gostopcalculator.ui.dialog.NagariResetBottomSheet
 import zero.friends.gostopcalculator.ui.dialog.RenameDialog
 import zero.friends.gostopcalculator.util.getMoneyColor
 import zero.friends.gostopcalculator.util.separateComma
@@ -141,6 +147,7 @@ private sealed interface BoardEvent {
     object OpenCalculated : BoardEvent
     object OpenRule : BoardEvent
     object OpenManual : BoardEvent
+    object OpenNagariSheet : BoardEvent
 }
 
 @Composable
@@ -159,6 +166,8 @@ fun BoardScreen(
     val uiState by boardViewModel.getUiState().collectAsState()
     var actionSheetRoundId by rememberSaveable { mutableStateOf<Long?>(null) }
     var lastSheetRoundId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var isNagariSheetVisible by rememberSaveable { mutableStateOf(false) }
+    var lastNagariSheetStreak by rememberSaveable { mutableStateOf(0) }
     var renamingRoundId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingRoundId by rememberSaveable { mutableStateOf<Long?>(null) }
     val isScreenVisible = LocalScreenVisible.current
@@ -166,7 +175,10 @@ fun BoardScreen(
     LaunchedEffect(isScreenVisible) {
         if (isScreenVisible) {
             onBoardVisible {
-                actionSheetRoundId != null || renamingRoundId != null || deletingRoundId != null
+                actionSheetRoundId != null ||
+                    isNagariSheetVisible ||
+                    renamingRoundId != null ||
+                    deletingRoundId != null
             }
         }
     }
@@ -187,7 +199,7 @@ fun BoardScreen(
     val sheetTarget = resolveRoundTarget(actionSheetRoundId ?: lastSheetRoundId)
     val renameTarget = resolveRoundTarget(renamingRoundId)
 
-    BackHandler(enabled = actionSheetRound == null) {
+    BackHandler(enabled = actionSheetRound == null && !isNagariSheetVisible) {
         onBack()
     }
 
@@ -195,9 +207,9 @@ fun BoardScreen(
         BoardScreen(
             scaffoldState = scaffoldState,
             uiState = uiState,
-            isBottomSheetVisible = actionSheetRound != null,
+            isBottomSheetVisible = actionSheetRound != null || isNagariSheetVisible,
         ) { event ->
-            if (actionSheetRound != null) return@BoardScreen
+            if (actionSheetRound != null || isNagariSheetVisible) return@BoardScreen
             when (event) {
                 BoardEvent.Back -> onBack()
                 BoardEvent.StartGame -> onNext(uiState.game.id)
@@ -213,6 +225,12 @@ fun BoardScreen(
                 BoardEvent.OpenCalculated -> openCalculated(uiState.game.id)
                 BoardEvent.OpenRule -> openRule(uiState.game.id)
                 BoardEvent.OpenManual -> openManual()
+                BoardEvent.OpenNagariSheet -> {
+                    if (uiState.activeNagariStreak > 0) {
+                        lastNagariSheetStreak = uiState.activeNagariStreak
+                        isNagariSheetVisible = true
+                    }
+                }
             }
         }
 
@@ -253,6 +271,19 @@ fun BoardScreen(
                     }
                 },
                 onDismiss = { actionSheetRoundId = null },
+            )
+        }
+
+        val resolvedSheetStreak = uiState.activeNagariStreak.takeIf { it > 0 } ?: lastNagariSheetStreak
+        if (resolvedSheetStreak > 0) {
+            NagariResetBottomSheet(
+                visible = isNagariSheetVisible,
+                streak = resolvedSheetStreak,
+                onResetMultiplier = {
+                    isNagariSheetVisible = false
+                    boardViewModel.clearActiveNagariMultiplier()
+                },
+                onDismiss = { isNagariSheetVisible = false },
             )
         }
     }
@@ -388,24 +419,49 @@ private fun BoardScreen(
         }
     ) { innerPadding ->
         val bottomNavInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Box(
+        val hasNagariStrip = uiState.activeNagariStreak > 0
+        Column(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
                 .background(ScoreCanvasBg),
         ) {
-            val histories = remember(uiState.gameHistories) { uiState.gameHistories.toList().asReversed() }
-            LazyColumn(
-                state = historyListState,
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(
-                    top = 14.dp + nativeTopBarHeight,
-                    start = 16.dp,
-                    end = 16.dp,
-                    bottom = 88.dp + bottomNavInset,
+            if (hasNagariStrip) {
+                val nextMult = calculateNagariMultiplier(uiState.activeNagariStreak)
+                val stripText = if (uiState.activeNagariStreak == 1) {
+                    stringResource(Res.string.nagari_board_strip_single, nextMult)
+                } else {
+                    stringResource(
+                        Res.string.nagari_board_strip_streak_format,
+                        uiState.activeNagariStreak,
+                        nextMult,
+                    )
+                }
+                NagariFloatingStrip(
+                    text = stripText,
+                    moreContentDescription = stringResource(Res.string.nagari_board_strip_more_cd),
+                    onClickMore = { event(BoardEvent.OpenNagariSheet) },
+                    modifier = Modifier.padding(top = nativeTopBarHeight),
                 )
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
             ) {
+                val histories = remember(uiState.gameHistories) { uiState.gameHistories.toList().asReversed() }
+                LazyColumn(
+                    state = historyListState,
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(
+                        top = if (hasNagariStrip) 12.dp else 14.dp + nativeTopBarHeight,
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = 88.dp + bottomNavInset,
+                    )
+                ) {
                 item(key = "income_history", contentType = "income_history") {
                     IncomeHistory(
                         players = uiState.playerResults,
@@ -482,10 +538,13 @@ private fun BoardScreen(
                             contentType = { _, _ -> "round_box" },
                         ) { index, (roundId, gamer) ->
                             val roundIndex = uiState.gameHistories.size - index - 1
-                            val customName = uiState.roundNames[roundId].orEmpty()
+                            val round = uiState.roundsById[roundId]
+                            val customName = round?.name ?: uiState.roundNames[roundId].orEmpty()
                             RoundBox(
                                 index = roundIndex,
                                 roundName = customName,
+                                isNagari = round?.isNagari ?: false,
+                                nagariStreak = round?.nagariStreak ?: 0,
                                 gamers = gamer,
                                 onClickDetail = { event(BoardEvent.Detail(roundId)) },
                                 onClickMore = {
@@ -533,6 +592,7 @@ private fun BoardScreen(
                     .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
                 onClick = { event(BoardEvent.StartGame) },
             )
+            }
         }
     }
 }

@@ -62,7 +62,8 @@ fun SellingScreen(
     onBack: () -> Unit,
     onExit: () -> Unit,
     onUpdateSeller: (Gamer, Long) -> Unit,
-    onShowInfo: () -> Unit
+    onShowInfo: () -> Unit,
+    nagariStripText: String? = null,
 ) {
     val adSlotState = rememberGoStopNativeAdSlotState(GoStopAdPlacement.SELLING_LIST_FOOTER)
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -78,7 +79,8 @@ fun SellingScreen(
         buttonEnabled = isNextEnabled,
         onBack = onBack,
         onExit = onExit,
-        onButtonClick = onNext
+        onButtonClick = onNext,
+        nagariStripText = nagariStripText,
     ) {
         SellingGamerList(
             gamers = gamers,
@@ -96,7 +98,7 @@ private fun SellingGamerList(
     adSlotState: GoStopNativeAdSlotState,
     showFooterAd: Boolean,
     onUpdateSeller: (Gamer, Long) -> Unit,
-    onShowInfo: () -> Unit
+    onShowInfo: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         GamerListHeader(

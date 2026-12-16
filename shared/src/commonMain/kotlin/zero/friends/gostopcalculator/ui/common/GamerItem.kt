@@ -31,9 +31,13 @@ import org.jetbrains.compose.resources.stringResource
 import zero.friends.domain.model.Gamer
 import zero.friends.domain.model.LoserOption
 import zero.friends.domain.model.ScoreOption
+import zero.friends.domain.usecase.calculate.calculateNagariMultiplier
 import zero.friends.domain.usecase.calculate.calculateShakeBombMultiplier
 import zero.friends.gostopcalculator.shared.generated.resources.Res
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_label
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_streak_chip_format
 import zero.friends.gostopcalculator.shared.generated.resources.result_chip_go_format
+import zero.friends.gostopcalculator.shared.generated.resources.result_chip_special_x2_format
 import zero.friends.gostopcalculator.shared.generated.resources.result_seller_badge_cards_format
 import zero.friends.gostopcalculator.shared.generated.resources.rule_bomb
 import zero.friends.gostopcalculator.shared.generated.resources.rule_seller_role
@@ -233,6 +237,19 @@ private fun buildGamerSubline(
         val parts = mutableListOf<String>()
         if (gamer.go > 0) {
             parts.add(stringResource(Res.string.result_chip_go_format, gamer.go))
+        }
+        if (gamer.nagariCount > 0) {
+            val nagariMult = calculateNagariMultiplier(gamer.nagariCount)
+            parts.add(
+                if (gamer.nagariCount == 1) {
+                    stringResource(
+                        Res.string.result_chip_special_x2_format,
+                        stringResource(Res.string.nagari_label),
+                    )
+                } else {
+                    stringResource(Res.string.nagari_streak_chip_format, gamer.nagariCount, nagariMult)
+                }
+            )
         }
         if (gamer.shakeCount > 0) {
             val shakeName = stringResource(Res.string.rule_shake)

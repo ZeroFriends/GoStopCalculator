@@ -12,6 +12,7 @@ data class Gamer(
     val go: Int = 0,
     val shakeCount: Int = 0,
     val bombCount: Int = 0,
+    val nagariCount: Int = 0,
     val account: Int = 0,
     val winnerOption: WinnerOption? = null,
     val sellerOption: SellerOption? = null,

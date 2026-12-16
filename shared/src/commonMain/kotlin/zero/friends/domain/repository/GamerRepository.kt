@@ -21,6 +21,7 @@ interface GamerRepository {
         go: Int = 0,
         shakeCount: Int = 0,
         bombCount: Int = 0,
+        nagariCount: Int = 0,
     )
     suspend fun addAccount(gamer: Gamer, account: Int)
     suspend fun findWinner(roundId: Long): Gamer

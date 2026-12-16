@@ -77,12 +77,13 @@ class CalculationInvariantValidator {
                 seller.loserOption.isNotEmpty() ||
                 seller.scoreOption.isNotEmpty() ||
                 seller.shakeCount != 0 ||
-                seller.bombCount != 0)
+                seller.bombCount != 0 ||
+                seller.nagariCount != 0)
         ) {
             val sellerAlias = aliasOfGamer(gamers, aliasByIndex, seller)
             violations += CalculationViolation(
                 code = CalculationViolationCode.SELLER_ROLE_CONTAMINATION,
-                message = "Seller $sellerAlias carries incompatible options (winner=${seller.winnerOption != null}, loser=${seller.loserOption.size}, scoreOpt=${seller.scoreOption.size}, shake=${seller.shakeCount}, bomb=${seller.bombCount})",
+                message = "Seller $sellerAlias carries incompatible options (winner=${seller.winnerOption != null}, loser=${seller.loserOption.size}, scoreOpt=${seller.scoreOption.size}, shake=${seller.shakeCount}, bomb=${seller.bombCount}, nagari=${seller.nagariCount})",
             )
         }
 
@@ -608,7 +609,7 @@ class CalculationInvariantValidator {
                 }
                 appendLine(
                     "- $alias(id=${g.id},pid=${g.playerId}): role=$role, score=${g.score}, go=${g.go}, " +
-                        "shake=${g.shakeCount}, bomb=${g.bombCount}, " +
+                        "shake=${g.shakeCount}, bomb=${g.bombCount}, nagari=${g.nagariCount}, " +
                         "scoreOpt=${g.scoreOption.map { it.name }}, loserOpt=${g.loserOption.map { it.name }}, " +
                         "account=${g.account}, targets=[$targetsText]"
                 )
@@ -617,7 +618,7 @@ class CalculationInvariantValidator {
                 val termsText = trace.terms.joinToString(", ") { term ->
                     val alias = aliasByGamerId[term.gamerId] ?: "UNKNOWN_GAMER"
                     "$alias:${term.amount}(b=${term.factors.baseScore},g=${term.factors.goCount}," +
-                        "sh=${term.factors.shakeCount},bo=${term.factors.bombCount},bak=${term.factors.bakCount}," +
+                        "sh=${term.factors.shakeCount},bo=${term.factors.bombCount},na=${term.factors.nagariCount},bak=${term.factors.bakCount}," +
                         "f=${term.factors.fuckAmount},d=${term.factors.ddadakAmount},s=${term.factors.sellAmount})"
                 }
                 appendLine("trace(winnerAlias=${aliasByGamerId[trace.winnerId] ?: "NONE"}, total=${trace.totalAmount}): [$termsText]")

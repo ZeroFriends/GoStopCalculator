@@ -234,7 +234,10 @@ private fun ResultContent(
             }
 
             DetailHeroCard(
+                roundNumber = uiState.roundNumber,
                 roundName = uiState.roundName,
+                isNagari = uiState.isNagari,
+                nagariStreak = uiState.nagariStreak,
                 playerCount = uiState.gamers.size,
                 potSummary = potSummary,
             )

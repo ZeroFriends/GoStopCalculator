@@ -7,6 +7,8 @@ import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.bak_unit
 import zero.friends.gostopcalculator.shared.generated.resources.base_label
 import zero.friends.gostopcalculator.shared.generated.resources.go
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_label
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_streak_label_format
 import zero.friends.gostopcalculator.shared.generated.resources.person_unit
 import zero.friends.gostopcalculator.shared.generated.resources.point
 import zero.friends.gostopcalculator.shared.generated.resources.result_base_pot_no_go_format
@@ -90,6 +92,8 @@ internal fun rememberTraceTexts(): RoundTraceFormatter.TraceTexts {
     val sellerReceiveEachFormat = stringResource(Res.string.result_seller_receive_each_format)
     val shakeName = stringResource(Res.string.rule_shake)
     val bombName = stringResource(Res.string.rule_bomb)
+    val nagariName = stringResource(Res.string.nagari_label)
+    val nagariStreakLabelFormat = stringResource(Res.string.nagari_streak_label_format)
     val basePotSpecialMultFormat = stringResource(Res.string.result_base_pot_special_mult_format)
 
     return remember(
@@ -102,7 +106,7 @@ internal fun rememberTraceTexts(): RoundTraceFormatter.TraceTexts {
         breakdownOwnBaseFormat, breakdownOwnBaseMultFormat, breakdownGoBakCoverFormat,
         breakdownGoBakExemptFormat, breakdownBonusPerPlayerFormat, breakdownSellPayFormat,
         sellerBadgeCardsFormat, sellerFormulaCardsFormat, sellerReceiveEachFormat,
-        shakeName, bombName, basePotSpecialMultFormat
+        shakeName, bombName, nagariName, nagariStreakLabelFormat, basePotSpecialMultFormat
     ) {
         RoundTraceFormatter.TraceTexts(
             baseScoreTitle = baseScoreTitle,
@@ -146,6 +150,8 @@ internal fun rememberTraceTexts(): RoundTraceFormatter.TraceTexts {
             sellerReceiveEachFormat = sellerReceiveEachFormat,
             shakeName = shakeName,
             bombName = bombName,
+            nagariName = nagariName,
+            nagariStreakLabelFormat = nagariStreakLabelFormat,
             basePotSpecialMultFormat = basePotSpecialMultFormat,
         )
     }

@@ -14,6 +14,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import zero.friends.domain.mock.MockGamerRepository
 import zero.friends.domain.mock.MockRuleRepository
@@ -82,13 +83,23 @@ class CalculationAuditIntegrationTest {
 
     private class FakeRoundRepository : RoundRepository {
         val roundMetaFlow = MutableStateFlow<Round?>(null)
-        override fun observeAllRound(gameId: Long): Flow<List<Round>> = emptyFlow()
+        val allRoundsFlow = MutableStateFlow<List<Round>>(emptyList())
+        override fun observeAllRound(gameId: Long): Flow<List<Round>> = allRoundsFlow
         override fun observeRound(roundId: Long): Flow<List<Gamer>> = emptyFlow()
         override suspend fun createNewRound(gameId: Long): Long = 1L
         override suspend fun deleteRound(roundId: Long) = Unit
         override suspend fun getRound(roundId: Long): Round? = roundMetaFlow.value
         override fun observeRoundMeta(roundId: Long): Flow<Round?> = roundMetaFlow
         override suspend fun updateRoundName(roundId: Long, name: String) = Unit
+        override suspend fun updateRoundNagari(roundId: Long, isNagari: Boolean, nagariStreak: Int) {
+            val current = roundMetaFlow.value
+            if (current != null && current.id == roundId) {
+                roundMetaFlow.value = current.copy(isNagari = isNagari, nagariStreak = nagariStreak)
+            }
+            allRoundsFlow.value = allRoundsFlow.value.map { r ->
+                if (r.id == roundId) r.copy(isNagari = isNagari, nagariStreak = nagariStreak) else r
+            }
+        }
     }
 
     private class FlowGamerRepository(
@@ -116,6 +127,7 @@ class CalculationAuditIntegrationTest {
             go: Int,
             shakeCount: Int,
             bombCount: Int,
+            nagariCount: Int,
         ) = Unit
         override suspend fun addAccount(gamer: Gamer, account: Int) = Unit
         override suspend fun findWinner(roundId: Long): Gamer = roundGamersFlow.value.first { it.winnerOption != null }
@@ -261,7 +273,9 @@ class CalculationAuditIntegrationTest {
         assertEquals(AuditPhase.GAME_SETTLEMENT, reporter.reports.single().phase)
 
         // 2. 라운드 상세 화면 (ScreenType.Detail): 정상 -> 추가 0건, 깨진 상세 데이터 -> 1건 + roundName 실시간 반영
-        roundRepo.roundMetaFlow.value = Round(id = 10L, gameId = 5L, name = "광박 대역전판")
+        val round10 = Round(id = 10L, gameId = 5L, name = "광박 대역전판")
+        roundRepo.allRoundsFlow.value = listOf(round10)
+        roundRepo.roundMetaFlow.value = round10
         val detailViewModel = ResultViewModel(
             gameRepository = FakeGameRepository(game),
             gamerRepository = gamerRepo,
@@ -276,8 +290,10 @@ class CalculationAuditIntegrationTest {
         )
         assertEquals(1, reporter.reports.size)
         assertEquals("광박 대역전판", detailViewModel.uiState.value.roundName)
+        assertEquals(1, detailViewModel.uiState.value.roundNumber)
 
-        roundRepo.roundMetaFlow.value = Round(id = 10L, gameId = 5L, name = "막판 승부")
+        val updatedRound10 = round10.copy(name = "막판 승부")
+        roundRepo.roundMetaFlow.value = updatedRound10
         assertEquals("막판 승부", detailViewModel.uiState.value.roundName)
 
         gamerRepo.roundGamersFlow.value = listOf(
@@ -287,5 +303,52 @@ class CalculationAuditIntegrationTest {
         assertEquals(2, reporter.reports.size)
         assertEquals(AuditPhase.ROUND_DETAIL, reporter.reports.last().phase)
         assertTrue(reporter.reports.last().violations.any { it.code == CalculationViolationCode.TRACE_TOTAL_MISMATCH })
+    }
+
+    @Test
+    fun `ResultViewModel은 나가리 상세에서 roundNumber·isNagari·nagariStreak 실시간 해제와 순수 무승부 0위반을 유지한다`() = runTest {
+        val game = Game(id = 9L, name = "나가리 상세 모임")
+        val ruleRepo = MockRuleRepository().apply { setRules(9L, rules()) }
+        val round1 = Round(id = 101L, gameId = 9L, isNagari = true, nagariStreak = 1)
+        val round2 = Round(id = 102L, gameId = 9L, isNagari = true, nagariStreak = 2)
+        val roundRepo = FakeRoundRepository().apply {
+            allRoundsFlow.value = listOf(round1, round2)
+            roundMetaFlow.value = round2
+        }
+        val pureDrawGamers = listOf(
+            Gamer(id = 11L, roundId = 102L, gameId = 9L, playerId = 1L, name = "A"),
+            Gamer(id = 12L, roundId = 102L, gameId = 9L, playerId = 2L, name = "B"),
+        )
+        val gamerRepo = FlowGamerRepository(
+            initialAllGamers = pureDrawGamers,
+            initialRoundGamers = pureDrawGamers,
+        )
+        val reporter = RecordingReporter()
+        val auditor = DefaultCalculationAuditor(CalculationInvariantValidator(), reporter)
+
+        val vm = ResultViewModel(
+            gameRepository = FakeGameRepository(game),
+            gamerRepository = gamerRepo,
+            roundRepository = roundRepo,
+            ruleRepository = ruleRepo,
+            aggregateGamerResultsUseCase = AggregateGamerResultsUseCase(),
+            buildRoundTraceUseCase = BuildRoundTraceUseCase(ruleRepo, gamerRepo, CalculateLoserScoreUseCase(ruleRepo, gamerRepo)),
+            calculationAuditor = auditor,
+            gameId = 9L,
+            roundId = 102L,
+            initialScreenType = ScreenType.Detail,
+        )
+
+        assertEquals(2, vm.uiState.value.roundNumber)
+        assertEquals(true, vm.uiState.value.isNagari)
+        assertEquals(2, vm.uiState.value.nagariStreak)
+        assertNull(vm.uiState.value.roundTrace)
+        assertEquals(0, reporter.reports.size)
+
+        // 보드에서 배수 해제 시(nagariStreak=0) 상세 화면 상태도 즉시 반영
+        roundRepo.updateRoundNagari(102L, isNagari = true, nagariStreak = 0)
+        assertEquals(0, vm.uiState.value.nagariStreak)
+        assertEquals(true, vm.uiState.value.isNagari)
+        assertEquals(0, reporter.reports.size)
     }
 }

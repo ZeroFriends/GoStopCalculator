@@ -42,6 +42,7 @@ data class CalculationFactors(
     val coveredLosers: List<CoveredLoserDetail> = emptyList(),
     val shakeCount: Int = 0,
     val bombCount: Int = 0,
+    val nagariCount: Int = 0,
 )
 
 @Serializable

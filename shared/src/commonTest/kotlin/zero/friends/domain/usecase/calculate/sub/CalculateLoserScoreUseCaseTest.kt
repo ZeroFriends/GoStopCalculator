@@ -113,4 +113,41 @@ class CalculateLoserScoreUseCaseTest {
         assertTrue((result.accounts[3] ?: 0) < 0)
         assertEquals(0, result.accounts.values.sum())
     }
+
+    @Test
+    fun `나가리 연속 배수는 단독 및 흔들기·폭탄·고박과 곱연산으로 결합되고 극한값에서도 Zero-Sum을 유지한다`() = runTest {
+        val gameId = 2L
+        ruleRepository.setRules(gameId, listOf(Rule(name = Const.Rule.Score, score = 100)))
+
+        // 2인 맞고: 3점, 나가리 2연속(×4) + 피박(×2) -> 300 * 4 * 2 = 2,400원
+        val round2P = 20L
+        val winner2P = Gamer(id = 1, roundId = round2P, score = 3, nagariCount = 2)
+        val loser2P = Gamer(id = 2, roundId = round2P, loserOption = listOf(LoserOption.PeaBak))
+        gamerRepository.setRoundGamers(round2P, listOf(winner2P, loser2P))
+        val res2P = useCase(gameId, round2P, winner2P)
+        assertEquals(2400, res2P.accounts[1])
+        assertEquals(-2400, res2P.accounts[2])
+
+        // 3인 고스톱: 3점, 흔들기1+폭탄1+나가리2 (2^4=16 -> 4,800원), 패자1 피박(9,600), 패자2 고박 독박 -> 14,400원
+        val round3P = 21L
+        val winner3P = Gamer(id = 1, roundId = round3P, score = 3, shakeCount = 1, bombCount = 1, nagariCount = 2)
+        val peaBakLoser = Gamer(id = 2, roundId = round3P, loserOption = listOf(LoserOption.PeaBak))
+        val goBakLoser = Gamer(id = 3, roundId = round3P, loserOption = listOf(LoserOption.GoBak))
+        gamerRepository.setRoundGamers(round3P, listOf(winner3P, peaBakLoser, goBakLoser))
+        val res3P = useCase(gameId, round3P, winner3P)
+        assertEquals(14400, res3P.accounts[1])
+        assertEquals(null, res3P.accounts[2])
+        assertEquals(-14400, res3P.accounts[3])
+        assertEquals(0, res3P.accounts.values.sum())
+
+        // 극한 나가리 + 고배수 오버플로우 Zero-Sum 가드
+        val roundExtreme = 22L
+        val extremeWinner = Gamer(id = 1, roundId = roundExtreme, score = 8_519_680, go = 5, nagariCount = 10)
+        val extremeLoser1 = Gamer(id = 2, roundId = roundExtreme, loserOption = listOf(LoserOption.PeaBak))
+        val extremeLoser2 = Gamer(id = 3, roundId = roundExtreme)
+        gamerRepository.setRoundGamers(roundExtreme, listOf(extremeWinner, extremeLoser1, extremeLoser2))
+        val extremeRes = useCase(gameId, roundExtreme, extremeWinner)
+        assertTrue((extremeRes.accounts[1] ?: 0) > 0)
+        assertEquals(0, extremeRes.accounts.values.sum())
+    }
 }

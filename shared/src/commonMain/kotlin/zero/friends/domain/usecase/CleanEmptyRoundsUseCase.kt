@@ -1,10 +1,12 @@
 package zero.friends.domain.usecase
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.firstOrNull
 import me.tatarka.inject.annotations.Inject
 import zero.friends.domain.repository.GameRepository
 import zero.friends.domain.repository.GamerRepository
 import zero.friends.domain.repository.RoundRepository
+import zero.friends.domain.usecase.round.isCompletedRound
 
 @Inject
 class CleanEmptyRoundsUseCase(
@@ -20,9 +22,7 @@ class CleanEmptyRoundsUseCase(
                 val rounds = roundRepository.observeAllRound(game.id).firstOrNull() ?: emptyList()
                 rounds.forEach { round ->
                     val gamers = gamerRepository.getRoundGamers(round.id)
-                    val shouldDeleteRound = gamers.isEmpty() || gamers.all { gamer ->
-                        gamer.score == 0 && gamer.account == 0 && gamer.calculate.isEmpty()
-                    }
+                    val shouldDeleteRound = !round.isCompletedRound(gamers)
 
                     if (shouldDeleteRound) {
                         roundRepository.deleteRound(round.id)
@@ -30,7 +30,9 @@ class CleanEmptyRoundsUseCase(
                     }
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             // ignore
         }
         return deletedCount

@@ -6,20 +6,26 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.tatarka.inject.annotations.Assisted
 import me.tatarka.inject.annotations.Inject
 import zero.friends.domain.model.Game
+import zero.friends.domain.model.Gamer
 import zero.friends.domain.model.Player
 import zero.friends.domain.repository.GameRepository
+import zero.friends.domain.repository.GamerRepository
 import zero.friends.domain.repository.PlayerRepository
+import zero.friends.domain.repository.RoundRepository
 import zero.friends.domain.usecase.round.CreateNewRoundUseCase
+import zero.friends.domain.usecase.round.resolveLatestActiveNagariRound
 
 data class PrepareUiState(
     val game: Game = Game(),
     val players: List<Player> = emptyList(),
     val selectedPlayers: List<Player> = emptyList(),
+    val activeNagariStreak: Int = 0,
     val isSubmitting: Boolean = false,
 ) {
     val canSubmit: Boolean
@@ -31,6 +37,8 @@ class PrepareViewModel @Inject constructor(
     private val gameRepository: GameRepository,
     private val playerRepository: PlayerRepository,
     private val createNewRound: CreateNewRoundUseCase,
+    private val roundRepository: RoundRepository,
+    private val gamerRepository: GamerRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PrepareUiState(game = Game(id = gameId)))
     fun uiState() = _uiState.asStateFlow()
@@ -40,11 +48,28 @@ class PrepareViewModel @Inject constructor(
             try {
                 val game = gameRepository.getGame(gameId)
                 val players = playerRepository.getPlayers(gameId = game.id)
+                val rounds = roundRepository.observeAllRound(game.id).firstOrNull().orEmpty()
+                val allGamers = gamerRepository.observeGamers(game.id).firstOrNull().orEmpty()
+                val gamersByRoundId = allGamers.groupBy { it.roundId }
+                val latestNagariRound = resolveLatestActiveNagariRound(rounds, gamersByRoundId)
+                val autoSelected = if (latestNagariRound != null) {
+                    val prevGamers = gamersByRoundId[latestNagariRound.id].orEmpty()
+                    resolveMatchingPlayers(players, prevGamers).take(4)
+                } else {
+                    emptyList()
+                }
+                val streak = latestNagariRound?.nagariStreak ?: 0
                 _uiState.update { state ->
+                    val resolvedSelected = if (state.selectedPlayers.isEmpty() && autoSelected.isNotEmpty()) {
+                        autoSelected
+                    } else {
+                        state.selectedPlayers
+                    }
                     state.copy(
                         game = game,
                         players = players,
-                        selectedPlayers = normalizeSelectedPlayers(players, state.selectedPlayers),
+                        selectedPlayers = normalizeSelectedPlayers(players, resolvedSelected),
+                        activeNagariStreak = streak,
                     )
                 }
             } catch (e: CancellationException) {
@@ -53,6 +78,27 @@ class PrepareViewModel @Inject constructor(
                 // Keep default empty state if initial load fails cleanly instead of crashing scope.
             }
         }
+    }
+
+    private fun resolveMatchingPlayers(
+        players: List<Player>,
+        previousGamers: List<Gamer>,
+    ): List<Player> {
+        if (players.isEmpty() || previousGamers.isEmpty()) return emptyList()
+        val matched = mutableListOf<Player>()
+        val usedIds = mutableSetOf<Long>()
+        previousGamers.forEach { gamer ->
+            val found = players.firstOrNull { player ->
+                player.id !in usedIds && player.id != 0L && player.id == gamer.playerId
+            } ?: players.firstOrNull { player ->
+                player.id !in usedIds && player.name == gamer.name
+            }
+            if (found != null) {
+                usedIds += found.id
+                matched += found
+            }
+        }
+        return normalizeSelectedPlayers(players, matched)
     }
 
     fun createNewRound(

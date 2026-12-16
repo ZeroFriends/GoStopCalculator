@@ -59,9 +59,9 @@ internal fun buildRoundBasePotSummary(
                 .replace("%1\$d", refFactors.baseScore.toString())
         }
     }
-    val specialMult = calculateShakeBombMultiplier(refFactors.shakeCount, refFactors.bombCount)
+    val specialMult = calculateShakeBombMultiplier(refFactors.shakeCount, refFactors.bombCount, refFactors.nagariCount)
     val formulaText = if (specialMult > 1) {
-        val specialLabel = buildTraceSpecialLabel(refFactors.shakeCount, refFactors.bombCount, texts)
+        val specialLabel = buildTraceSpecialLabel(refFactors.shakeCount, refFactors.bombCount, texts, refFactors.nagariCount)
         texts.basePotSpecialMultFormat
             .replace("%3\$s", specialLabel)
             .replace("%2\$d", specialMult.toString())
@@ -453,7 +453,7 @@ private fun calculateBasePotAmount(
     if (rawBase == 0L || factors.scorePerPoint <= 0) return 0L
     val maxPerLoser = calculateMaxPerLoser(loserCount)
     val goMult = if (factors.goCount >= 3) 1L shl (factors.goCount - 2).coerceAtMost(30) else 1L
-    val specialMult = calculateShakeBombMultiplier(factors.shakeCount, factors.bombCount).toLong()
+    val specialMult = calculateShakeBombMultiplier(factors.shakeCount, factors.bombCount, factors.nagariCount).toLong()
     val scorePts = factors.scorePerPoint.toLong()
     val withUnit = if (rawBase > maxPerLoser / scorePts) {
         maxPerLoser

@@ -65,6 +65,8 @@ class RoundTraceFormatter {
         val sellerReceiveEachFormat: String = "+%1\$s each from %2\$d players",
         val shakeName: String = "Shake",
         val bombName: String = "Bomb",
+        val nagariName: String = "Nagari",
+        val nagariStreakLabelFormat: String = "Nagari %1\$dx",
         val basePotSpecialMultFormat: String = "%1\$s × %2\$dx(%3\$s)",
     )
 
@@ -231,9 +233,16 @@ class RoundTraceFormatter {
                 append("x 2${(factors.goCount - 2).toSuperscript()}(${factors.goCount}${texts.goUnit})")
                 partCount++
             }
-            val specialTotal = factors.shakeCount.coerceAtLeast(0) + factors.bombCount.coerceAtLeast(0)
+            val specialTotal = factors.shakeCount.coerceAtLeast(0) +
+                factors.bombCount.coerceAtLeast(0) +
+                factors.nagariCount.coerceAtLeast(0)
             if (specialTotal > 0) {
-                val specialLabel = buildTraceSpecialLabel(factors.shakeCount, factors.bombCount, texts)
+                val specialLabel = buildTraceSpecialLabel(
+                    shakeCount = factors.shakeCount,
+                    bombCount = factors.bombCount,
+                    texts = texts,
+                    nagariCount = factors.nagariCount,
+                )
                 if (length > 0) append("\n")
                 append("x 2${specialTotal.toSuperscript()}($specialLabel)")
                 partCount++
@@ -387,8 +396,14 @@ internal fun buildTraceSpecialLabel(
     shakeCount: Int,
     bombCount: Int,
     texts: RoundTraceFormatter.TraceTexts,
+    nagariCount: Int = 0,
 ): String {
     return buildList {
+        if (nagariCount == 1) {
+            add(texts.nagariName)
+        } else if (nagariCount >= 2) {
+            add(texts.nagariStreakLabelFormat.replace("%1\$d", nagariCount.toString()))
+        }
         if (shakeCount > 0) add(texts.shakeName)
         if (bombCount > 0) add(texts.bombName)
     }.joinToString("·")

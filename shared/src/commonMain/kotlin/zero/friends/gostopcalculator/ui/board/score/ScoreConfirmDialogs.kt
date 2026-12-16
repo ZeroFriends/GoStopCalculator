@@ -44,6 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 import zero.friends.domain.model.Gamer
 import zero.friends.domain.model.LoserOption
 import zero.friends.domain.usecase.calculate.calculateGoMultiplier
+import zero.friends.domain.usecase.calculate.calculateNagariMultiplier
 import zero.friends.domain.usecase.calculate.calculateShakeBombMultiplier
 import zero.friends.domain.usecase.calculate.calculateWinnerScore
 import zero.friends.domain.usecase.calculate.isGoBakSoloCoverageMode
@@ -72,8 +73,20 @@ import zero.friends.gostopcalculator.shared.generated.resources.confirm_round_ti
 import zero.friends.gostopcalculator.shared.generated.resources.ic_check_small
 import zero.friends.gostopcalculator.shared.generated.resources.ic_hero_calculate
 import zero.friends.gostopcalculator.shared.generated.resources.ic_hero_three_fuck
+import zero.friends.gostopcalculator.shared.generated.resources.ic_nagari_shuffle
 import zero.friends.gostopcalculator.shared.generated.resources.loser_gobak_exempt_with_bak_format
 import zero.friends.gostopcalculator.shared.generated.resources.loser_penalty_multiplier_format
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_confirm_footer_note
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_confirm_next_mult_header_format
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_confirm_next_mult_label
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_confirm_next_mult_single_format
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_confirm_next_mult_streak_format
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_confirm_no_winner
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_confirm_submit
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_confirm_subtitle
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_confirm_title
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_label
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_streak_label_format
 import zero.friends.gostopcalculator.shared.generated.resources.point
 import zero.friends.gostopcalculator.shared.generated.resources.rule_bomb
 import zero.friends.gostopcalculator.shared.generated.resources.rule_shake
@@ -88,6 +101,7 @@ import zero.friends.gostopcalculator.shared.generated.resources.three_fuck_statu
 import zero.friends.gostopcalculator.shared.generated.resources.three_fuck_summary_badge
 import zero.friends.gostopcalculator.shared.generated.resources.three_fuck_text
 import zero.friends.gostopcalculator.shared.generated.resources.three_fuck_title
+import zero.friends.gostopcalculator.shared.generated.resources.winner_special_multiplier_label
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreCardBorder
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreMintBg
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreMintText
@@ -100,6 +114,7 @@ import zero.friends.gostopcalculator.ui.board.score.common.ScoreSoftPinkButtonBg
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreSummaryCardBg
 import zero.friends.gostopcalculator.ui.board.score.common.ScoreTextDark
 import zero.friends.gostopcalculator.ui.board.score.common.StatusPillBadge
+import zero.friends.gostopcalculator.ui.common.enableTestTagsAsResourceId
 import zero.friends.gostopcalculator.util.localizedName
 import zero.friends.gostopcalculator.util.rememberEffectiveBakSummary
 import zero.friends.gostopcalculator.util.separateComma
@@ -117,8 +132,9 @@ fun RoundConfirmDialog(
     val goCount = winner?.go ?: 0
     val shakeCount = winner?.shakeCount ?: 0
     val bombCount = winner?.bombCount ?: 0
-    val totalScore = calculateWinnerScore(baseScore, goCount, shakeCount, bombCount)
-    val shakeBombMult = calculateShakeBombMultiplier(shakeCount, bombCount)
+    val nagariCount = winner?.nagariCount ?: 0
+    val totalScore = calculateWinnerScore(baseScore, goCount, shakeCount, bombCount, nagariCount)
+    val shakeBombMult = calculateShakeBombMultiplier(shakeCount, bombCount, nagariCount)
 
     val goDisplay = when {
         goCount <= 0 -> stringResource(Res.string.confirm_round_go_none_format, 0)
@@ -210,8 +226,13 @@ fun RoundConfirmDialog(
                     label = stringResource(Res.string.confirm_round_go_label),
                     value = goDisplay
                 )
-                if (shakeCount > 0 || bombCount > 0) {
+                if (shakeCount > 0 || bombCount > 0 || nagariCount > 0) {
                     val activeItems = buildList {
+                        if (nagariCount == 1) {
+                            add(stringResource(Res.string.nagari_label))
+                        } else if (nagariCount >= 2) {
+                            add(stringResource(Res.string.nagari_streak_label_format, nagariCount))
+                        }
                         if (shakeCount > 0) {
                             add(
                                 stringResource(
@@ -237,7 +258,13 @@ fun RoundConfirmDialog(
                         verticalAlignment = Alignment.Top
                     ) {
                         Text(
-                            text = stringResource(Res.string.confirm_round_shake_bomb_label),
+                            text = stringResource(
+                                if (nagariCount > 0) {
+                                    Res.string.winner_special_multiplier_label
+                                } else {
+                                    Res.string.confirm_round_shake_bomb_label
+                                }
+                            ),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,
                             color = ScoreMutedText,
@@ -572,6 +599,137 @@ fun ThreeFuckConfirmDialog(
 }
 
 @Composable
+fun NagariConfirmDialog(
+    activeNagariStreak: Int,
+    seller: Gamer?,
+    gamers: List<Gamer>,
+    onRecheck: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val nextStreak = activeNagariStreak + 1
+    val nextMultiplier = calculateNagariMultiplier(nextStreak)
+    val nextMultChipText = if (nextStreak == 1) {
+        stringResource(Res.string.nagari_confirm_next_mult_single_format, nextMultiplier)
+    } else {
+        stringResource(Res.string.nagari_confirm_next_mult_streak_format, nextStreak, nextMultiplier)
+    }
+    val specialOptionGamers = remember(gamers) { gamers.filter { it.scoreOption.isNotEmpty() } }
+
+    ConfirmModalShell(
+        icon = Res.drawable.ic_nagari_shuffle,
+        title = stringResource(Res.string.nagari_confirm_title),
+        subtitle = stringResource(Res.string.nagari_confirm_subtitle),
+        recheckText = stringResource(Res.string.confirm_round_recheck),
+        confirmText = stringResource(Res.string.nagari_confirm_submit),
+        footerNote = stringResource(Res.string.nagari_confirm_footer_note),
+        onRecheck = onRecheck,
+        onConfirm = onConfirm,
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = ScoreSummaryCardBg,
+            border = BorderStroke(1.dp, ScoreCardBorder),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
+                    ) {
+                        StatusPillBadge(
+                            text = stringResource(Res.string.nagari_label),
+                            backgroundColor = ScorePrimaryRed,
+                            textColor = Color.White,
+                            fontSize = 11.sp,
+                            horizontalPadding = 8.dp,
+                            verticalPadding = 3.dp,
+                        )
+                        Text(
+                            text = stringResource(Res.string.nagari_confirm_no_winner),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ScoreTextDark,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        text = stringResource(Res.string.nagari_confirm_next_mult_header_format, nextMultiplier),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = ScorePrimaryRed,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+
+                Divider(color = Color(0xFFEEEEEE), thickness = 1.dp)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.nagari_confirm_next_mult_label),
+                        fontSize = 12.5.sp,
+                        color = ScoreMutedText,
+                        modifier = Modifier
+                            .weight(0.45f, fill = false)
+                            .padding(end = 8.dp),
+                    )
+                    StatusPillBadge(
+                        text = nextMultChipText,
+                        backgroundColor = ScoreSoftPinkBg,
+                        textColor = ScorePrimaryRed,
+                        fontSize = 11.5.sp,
+                        horizontalPadding = 8.dp,
+                        verticalPadding = 3.dp,
+                        maxLines = 2,
+                    )
+                }
+
+                if (seller != null) {
+                    val soldText = stringResource(Res.string.selling_cards_sold_format, seller.score)
+                    SummaryKeyValueRow(
+                        label = stringResource(Res.string.confirm_round_selling_label),
+                        value = "${seller.name} ($soldText)",
+                        valueColor = ScoreMintText,
+                    )
+                }
+
+                if (specialOptionGamers.isNotEmpty()) {
+                    val specialText = specialOptionGamers.map { gamer ->
+                        val opts = gamer.scoreOption
+                            .sortedBy { it.ordinal }
+                            .map { it.localizedName() }
+                            .joinToString(", ")
+                        "${gamer.name}: $opts"
+                    }.joinToString("\n")
+                    SummaryKeyValueRow(
+                        label = stringResource(Res.string.confirm_round_special_label),
+                        value = specialText,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SummaryKeyValueRow(
     label: String,
     value: String,
@@ -608,6 +766,7 @@ private fun ConfirmModalShell(
     subtitle: String,
     recheckText: String,
     confirmText: String,
+    footerNote: String? = null,
     onRecheck: () -> Unit,
     onConfirm: () -> Unit,
     summaryContent: @Composable () -> Unit,
@@ -621,7 +780,8 @@ private fun ConfirmModalShell(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 360.dp)
-                .heightIn(max = 640.dp),
+                .heightIn(max = 640.dp)
+                .enableTestTagsAsResourceId(),
             shape = RoundedCornerShape(24.dp),
             color = Color.White,
             elevation = 8.dp
@@ -665,6 +825,18 @@ private fun ConfirmModalShell(
                 Spacer(modifier = Modifier.height(18.dp))
 
                 summaryContent()
+
+                if (!footerNote.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = footerNote,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                        color = ScoreMutedText,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(20.dp))
 

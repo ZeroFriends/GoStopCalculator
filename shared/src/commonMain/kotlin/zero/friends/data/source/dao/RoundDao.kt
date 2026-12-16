@@ -10,7 +10,7 @@ import zero.friends.data.entity.RoundGamers
 @Dao
 interface RoundDao : BaseDao<RoundEntity> {
 
-    @Query("SELECT * FROM RoundEntity WHERE gameId = :gameId")
+    @Query("SELECT * FROM RoundEntity WHERE gameId = :gameId ORDER BY id ASC")
     fun observeAllRound(gameId: Long): Flow<List<RoundEntity>>
 
     @Query("SELECT * FROM RoundEntity")
@@ -27,6 +27,9 @@ interface RoundDao : BaseDao<RoundEntity> {
 
     @Query("UPDATE RoundEntity SET name = :name WHERE id = :roundId")
     suspend fun updateRoundName(roundId: Long, name: String)
+
+    @Query("UPDATE RoundEntity SET isNagari = :isNagari, nagariStreak = :nagariStreak WHERE id = :roundId")
+    suspend fun updateRoundNagari(roundId: Long, isNagari: Boolean, nagariStreak: Int)
 
     @Transaction
     @Query("SELECT * FROM RoundEntity WHERE id = :roundId")

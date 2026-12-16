@@ -47,8 +47,8 @@ interface GamerDao : BaseDao<GamerEntity> {
     @Query("SELECT * FROM GamerEntity WHERE sellerOption NOT NULL and roundId = :roundId")
     suspend fun findSeller(roundId: Long): GamerEntity?
 
-    @Query("UPDATE GamerEntity SET score = :score, go = :go, shakeCount = :shakeCount, bombCount = :bombCount WHERE id = :gamerId")
-    suspend fun updateScore(gamerId: Long, score: Int, go: Int, shakeCount: Int = 0, bombCount: Int = 0)
+    @Query("UPDATE GamerEntity SET score = :score, go = :go, shakeCount = :shakeCount, bombCount = :bombCount, nagariCount = :nagariCount WHERE id = :gamerId")
+    suspend fun updateScore(gamerId: Long, score: Int, go: Int, shakeCount: Int = 0, bombCount: Int = 0, nagariCount: Int = 0)
 
     @Query("SELECT * FROM GamerEntity WHERE gameId = :gameId ORDER BY roundId ASC, CASE WHEN playerId > 0 THEN 0 ELSE 1 END, playerId ASC, id ASC")
     suspend fun getGamers(gameId: Long): List<GamerEntity>

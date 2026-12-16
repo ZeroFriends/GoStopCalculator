@@ -30,9 +30,12 @@ import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import zero.friends.domain.model.Gamer
 import zero.friends.domain.model.LoserOption
+import zero.friends.domain.usecase.calculate.calculateNagariMultiplier
 import zero.friends.domain.usecase.calculate.calculateShakeBombMultiplier
 import zero.friends.domain.usecase.calculate.effectiveBakOptions
 import zero.friends.gostopcalculator.shared.generated.resources.Res
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_label
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_streak_chip_format
 import zero.friends.gostopcalculator.shared.generated.resources.result_breakdown_header
 import zero.friends.gostopcalculator.shared.generated.resources.result_breakdown_winner_subtitle
 import zero.friends.gostopcalculator.shared.generated.resources.result_chip_bak_x2_format
@@ -325,6 +328,22 @@ private fun buildDetailChips(
     val chips = mutableListOf<DetailChipSpec>()
 
     if (isWinner) {
+        if (gamer.nagariCount > 0) {
+            val nagariMult = calculateNagariMultiplier(gamer.nagariCount)
+            val nagariText = if (gamer.nagariCount == 1) {
+                stringResource(Res.string.result_chip_special_x2_format, stringResource(Res.string.nagari_label))
+            } else {
+                stringResource(Res.string.nagari_streak_chip_format, gamer.nagariCount, nagariMult)
+            }
+            chips.add(
+                DetailChipSpec(
+                    text = nagariText,
+                    backgroundColor = ScoreSoftPinkBg,
+                    textColor = ScorePrimaryRed,
+                    borderColor = ScoreSoftPinkBorder,
+                )
+            )
+        }
         if (gamer.go > 0) {
             chips.add(
                 DetailChipSpec(

@@ -2,6 +2,8 @@ package zero.friends.gostopcalculator.ui.board.score.common
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Scaffold
@@ -17,6 +19,7 @@ import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.ic_topbar_close
 import zero.friends.gostopcalculator.ui.common.CenterTextTopBar
 import zero.friends.gostopcalculator.ui.common.DescriptionBox
+import zero.friends.gostopcalculator.ui.common.NagariFloatingStrip
 import zero.friends.gostopcalculator.ui.common.background.GoStopButtonBackground
 import zero.friends.gostopcalculator.util.TabKeyboardDownModifier
 
@@ -32,6 +35,7 @@ fun ScorePhaseLayout(
     onButtonClick: () -> Unit,
     heroIcon: DrawableResource? = null,
     highlightSubText: String? = null,
+    nagariStripText: String? = null,
     content: @Composable () -> Unit,
 ) {
     val scaffoldState = rememberScaffoldState()
@@ -62,25 +66,35 @@ fun ScorePhaseLayout(
         ) {
             Column(
                 modifier = Modifier
+                    .fillMaxSize()
                     .padding(top = topBarPadding)
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                if (heroIcon != null) {
-                    ScoreHeroCard(
-                        icon = heroIcon,
-                        mainText = mainText,
-                        subText = subText,
-                        highlightText = highlightSubText
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
-                } else {
-                    DescriptionBox(
-                        mainText = mainText,
-                        subText = subText
-                    )
-                    Spacer(modifier = Modifier.padding(22.dp))
+                if (!nagariStripText.isNullOrEmpty()) {
+                    NagariFloatingStrip(text = nagariStripText)
                 }
-                content()
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                ) {
+                    if (heroIcon != null) {
+                        ScoreHeroCard(
+                            icon = heroIcon,
+                            mainText = mainText,
+                            subText = subText,
+                            highlightText = highlightSubText
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                    } else {
+                        DescriptionBox(
+                            mainText = mainText,
+                            subText = subText
+                        )
+                        Spacer(modifier = Modifier.padding(22.dp))
+                    }
+                    content()
+                }
             }
         }
     }

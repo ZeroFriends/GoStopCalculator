@@ -21,6 +21,7 @@ class CreateNewRoundUseCaseTest {
         override suspend fun getRound(roundId: Long): Round? = null
         override fun observeRoundMeta(roundId: Long): Flow<Round?> = emptyFlow()
         override suspend fun updateRoundName(roundId: Long, name: String) = Unit
+        override suspend fun updateRoundNagari(roundId: Long, isNagari: Boolean, nagariStreak: Int) = Unit
     }
 
     @Test

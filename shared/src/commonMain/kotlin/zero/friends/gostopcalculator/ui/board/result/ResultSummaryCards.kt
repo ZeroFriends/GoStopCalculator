@@ -34,8 +34,14 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import zero.friends.domain.model.Gamer
 import zero.friends.domain.model.Target
+import zero.friends.domain.usecase.calculate.calculateNagariMultiplier
 import zero.friends.gostopcalculator.shared.generated.resources.Res
+import zero.friends.gostopcalculator.shared.generated.resources.ic_hero_calculate
 import zero.friends.gostopcalculator.shared.generated.resources.ic_hero_trophy
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_label
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_result_banner_cleared
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_result_banner_single_format
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_result_banner_streak_format
 import zero.friends.gostopcalculator.shared.generated.resources.result_badge_even
 import zero.friends.gostopcalculator.shared.generated.resources.result_badge_net_gain
 import zero.friends.gostopcalculator.shared.generated.resources.result_badge_net_loss
@@ -46,6 +52,7 @@ import zero.friends.gostopcalculator.shared.generated.resources.result_player_co
 import zero.friends.gostopcalculator.shared.generated.resources.result_player_count_short_format
 import zero.friends.gostopcalculator.shared.generated.resources.result_transfer_receive_badge
 import zero.friends.gostopcalculator.shared.generated.resources.result_transfer_send_badge
+import zero.friends.gostopcalculator.shared.generated.resources.round_number_format
 import zero.friends.gostopcalculator.shared.generated.resources.rule_three_fuck
 import zero.friends.gostopcalculator.shared.generated.resources.won
 import zero.friends.gostopcalculator.theme.Blue
@@ -135,10 +142,25 @@ internal fun ResultHeroCard(
 
 @Composable
 internal fun DetailHeroCard(
+    roundNumber: Int = 0,
     roundName: String = "",
+    isNagari: Boolean = false,
+    nagariStreak: Int = 0,
     playerCount: Int,
     potSummary: RoundTraceFormatter.RoundBasePotSummary?,
 ) {
+    val subtitle = when {
+        isNagari && roundNumber > 0 -> {
+            val baseRound = stringResource(Res.string.round_number_format, roundNumber)
+            val nagariWord = stringResource(Res.string.nagari_label)
+            if (roundName.isNotBlank()) "$baseRound · $roundName · $nagariWord" else "$baseRound · $nagariWord"
+        }
+        isNagari -> {
+            val nagariWord = stringResource(Res.string.nagari_label)
+            if (roundName.isNotBlank()) "$roundName · $nagariWord" else nagariWord
+        }
+        else -> roundName
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -170,7 +192,9 @@ internal fun DetailHeroCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painter = painterResource(Res.drawable.ic_hero_trophy),
+                            painter = painterResource(
+                                if (isNagari) Res.drawable.ic_hero_calculate else Res.drawable.ic_hero_trophy
+                            ),
                             contentDescription = null,
                             tint = ScorePrimaryRed,
                             modifier = Modifier.size(20.dp)
@@ -186,10 +210,10 @@ internal fun DetailHeroCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (roundName.isNotBlank()) {
+                        if (subtitle.isNotBlank()) {
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = roundName,
+                                text = subtitle,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ScoreMutedText,
@@ -213,7 +237,108 @@ internal fun DetailHeroCard(
                 }
             }
 
-            if (potSummary != null) {
+            if (isNagari) {
+                val nagariBannerText = when {
+                    nagariStreak <= 0 -> stringResource(Res.string.nagari_result_banner_cleared)
+                    nagariStreak == 1 -> stringResource(
+                        Res.string.nagari_result_banner_single_format,
+                        calculateNagariMultiplier(1),
+                    )
+                    else -> stringResource(
+                        Res.string.nagari_result_banner_streak_format,
+                        calculateNagariMultiplier(nagariStreak),
+                        nagariStreak,
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = ScoreSoftPinkBg,
+                    border = BorderStroke(1.dp, ScoreSoftPinkBorder),
+                ) {
+                    if (nagariBannerText.length > 26) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                StatusPillBadge(
+                                    text = stringResource(Res.string.nagari_label),
+                                    backgroundColor = ScorePrimaryRed,
+                                    textColor = Color.White,
+                                    fontSize = 10.5.sp,
+                                    horizontalPadding = 8.dp,
+                                    verticalPadding = 3.dp,
+                                )
+                                Text(
+                                    text = "0${stringResource(Res.string.won)}",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ScoreTextDark,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                            Text(
+                                text = nagariBannerText,
+                                fontSize = 12.5.sp,
+                                lineHeight = 17.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = ScoreTextDark,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                StatusPillBadge(
+                                    text = stringResource(Res.string.nagari_label),
+                                    backgroundColor = ScorePrimaryRed,
+                                    textColor = Color.White,
+                                    fontSize = 10.5.sp,
+                                    horizontalPadding = 8.dp,
+                                    verticalPadding = 3.dp,
+                                )
+                                Text(
+                                    text = nagariBannerText,
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 17.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = ScoreTextDark,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                            }
+                            Text(
+                                text = "0${stringResource(Res.string.won)}",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ScoreTextDark,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
+                }
+            } else if (potSummary != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
