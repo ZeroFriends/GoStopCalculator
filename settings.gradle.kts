@@ -20,5 +20,8 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "GoStopCalculator"
-include(":app")
+val isIosOnly = providers.gradleProperty("iosOnly").map(String::toBoolean).getOrElse(false)
+if (!isIosOnly) {
+    include(":app")
+}
 include(":shared")
