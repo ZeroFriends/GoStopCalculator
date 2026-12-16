@@ -9,7 +9,7 @@ permalink: /privacy
 **ZeroFriends**("운영자")는 모바일 애플리케이션 **고스톱 금액계산기(GoStop Calculator)**(Android · iOS, 이하 "앱")의 이용자 개인정보 보호를 중시하며, 「개인정보 보호법」 및 Apple App Store · Google Play 정책에 따라 아래와 같이 개인정보 처리 현황을 공개합니다.
 
 - **시행일**: 2026년 12월 16일
-- **문의처**: ZeroFriends ([zerofriends94@gmail.com](mailto:zerofriends94@gmail.com))
+- **문의처**: ZeroFriends ([zozero94@gmail.com](mailto:zozero94@gmail.com))
 
 ---
 
@@ -48,7 +48,7 @@ permalink: /privacy
 
 본 방침이 법령이나 SDK 구성 변경에 따라 수정되는 경우 본 페이지([https://zerofriends.github.io/GoStopCalculator/privacy](https://zerofriends.github.io/GoStopCalculator/privacy))를 통해 공지합니다.
 
-- 운영자 / 개인정보 보호 문의: **ZeroFriends** — [zerofriends94@gmail.com](mailto:zerofriends94@gmail.com)
+- 운영자 / 개인정보 보호 문의: **ZeroFriends** — [zozero94@gmail.com](mailto:zozero94@gmail.com)
 
 ---
 
@@ -57,7 +57,7 @@ permalink: /privacy
 **ZeroFriends** respects your privacy and explains how **GoStop Calculator (고스톱 금액계산기)** (Android & iOS) handles data.
 
 - **Effective Date**: December 16, 2026
-- **Contact**: ZeroFriends ([zerofriends94@gmail.com](mailto:zerofriends94@gmail.com))
+- **Contact**: ZeroFriends ([zozero94@gmail.com](mailto:zozero94@gmail.com))
 
 ## 1. No Account & Local-Only Game Data
 - The app does not require registration or login, and **ZeroFriends** does not collect or store your personal information on any developer-operated server.
@@ -82,4 +82,4 @@ You can deny or revoke tracking permission at any time without losing any calcul
 - **Android**: `Settings > Google > Ads`
 
 ## 5. Contact
-For any privacy questions, please contact [zerofriends94@gmail.com](mailto:zerofriends94@gmail.com).
+For any privacy questions, please contact [zozero94@gmail.com](mailto:zozero94@gmail.com).
