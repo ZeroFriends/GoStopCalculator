@@ -11,6 +11,7 @@ import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import platform.UIKit.UIViewController
+import zero.friends.gostopcalculator.ads.IosInterstitialAdLauncherRegistry
 import zero.friends.gostopcalculator.di.AppComponent
 import zero.friends.gostopcalculator.di.createAppComponent
 import zero.friends.gostopcalculator.navigation.AppNavigator
@@ -56,7 +57,13 @@ fun MainViewController(): UIViewController = ComposeUIViewController(
         onFocusBehavior = OnFocusBehavior.DoNothing
     }
 ) {
-    AppNavigator(appComponent = sharedAppComponent)
+    AppNavigator(
+        appComponent = sharedAppComponent,
+        onShowAd = { onCompleted ->
+            IosInterstitialAdLauncherRegistry.current().showAd(onCompleted)
+        },
+        shouldGateOfflineAd = { false },
+    )
 }
 
 @Suppress("unused")
@@ -74,6 +81,10 @@ fun RootViewController(
     ) {
         AppNavigator(
             appComponent = sharedAppComponent,
+            onShowAd = { onCompleted ->
+                IosInterstitialAdLauncherRegistry.current().showAd(onCompleted)
+            },
+            shouldGateOfflineAd = { false },
             onNativeNavigate = onNavigate,
             showForceUpdateDialog = false,
         )
@@ -155,6 +166,9 @@ private fun SingleScreenApp(
                     appComponent = appComponent,
                     onNavigate = onNavigate,
                     onBack = onGoBack,
+                    onShowAd = { _, onCompleted ->
+                        IosInterstitialAdLauncherRegistry.current().showAd(onCompleted)
+                    },
                 )
             }
         }

@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "GoStop计算器";
 "NSPhotoLibraryAddUsageDescription" = "需要访问相册权限以将结算结果保存为图片。";
+"NSUserTrackingUsageDescription" = "此权限将用于向您提供更相关的个性化广告。";

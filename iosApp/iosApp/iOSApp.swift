@@ -1,5 +1,6 @@
 import FirebaseAnalytics
 import FirebaseCore
+import FirebaseCrashlytics
 import FirebaseRemoteConfig
 import Network
 import SharedUI
@@ -13,10 +14,17 @@ struct iOSApp: App {
         if FirebaseApp.app() == nil,
            Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             FirebaseApp.configure()
+            #if DEBUG
+            Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(false)
+            #else
+            Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(true)
+            #endif
         }
         IosAppBridgeKt.installInAppReviewLauncher(launcher: IosInAppReviewLauncher.shared)
         IosAppBridgeKt.installForceUpdateGateway(gateway: IosForceUpdateGateway.shared)
         IosAppBridgeKt.installAnalyticsTracker(tracker: IosFirebaseAnalyticsTracker.shared)
+        IosAppBridgeKt.installInterstitialAdLauncher(launcher: IosAdManager.shared)
+        IosAppBridgeKt.installNativeAdLoader(loader: IosAdManager.shared)
     }
 
     var body: some Scene {

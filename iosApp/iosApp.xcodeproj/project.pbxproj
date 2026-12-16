@@ -13,6 +13,10 @@
 		9B0000032C50000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000042C50000000000001 /* ContentView.swift */; };
 		9B0000142C50000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9B0000152C50000000000001 /* PrivacyInfo.xcprivacy */; };
 		9B0000172C50000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9B0000182C50000000000001 /* InfoPlist.strings */; };
+		9B0000202C50000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9B00001F2C50000000000001 /* Assets.xcassets */; };
+		9B0000222C50000000000001 /* IosAdManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000212C50000000000001 /* IosAdManager.swift */; };
+		9B0000252C50000000000001 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 9B0000242C50000000000001 /* GoogleMobileAds */; };
+		9B0000272C50000000000001 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 9B0000262C50000000000001 /* FirebaseCrashlytics */; };
 		B7C4F6137AC8345E71E92063 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = A1BE688F1F56E46F4CAF1BC4 /* FirebaseRemoteConfig */; };
 		C87B4FA04BDA1DA04158D48E /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A55143988C4C8F291BE72E9A /* GoogleService-Info.plist */; };
 /* End PBXBuildFile section */
@@ -20,8 +24,10 @@
 /* Begin PBXFileReference section */
 		9B0000022C50000000000001 /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
 		9B0000042C50000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		9B0000212C50000000000001 /* IosAdManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IosAdManager.swift; sourceTree = "<group>"; };
 		9B0000052C50000000000001 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9B0000152C50000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		9B00001F2C50000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9B0000192C50000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		9B00001A2C50000000000001 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		9B00001B2C50000000000001 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -39,6 +45,8 @@
 				445C052442747365B7CB2124 /* FirebaseCore in Frameworks */,
 				B7C4F6137AC8345E71E92063 /* FirebaseRemoteConfig in Frameworks */,
 				1C81D6F669B7BB6D2FFCCEB3 /* FirebaseAnalytics in Frameworks */,
+				9B0000252C50000000000001 /* GoogleMobileAds in Frameworks */,
+				9B0000272C50000000000001 /* FirebaseCrashlytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -58,7 +66,9 @@
 			children = (
 				9B0000022C50000000000001 /* iOSApp.swift */,
 				9B0000042C50000000000001 /* ContentView.swift */,
+				9B0000212C50000000000001 /* IosAdManager.swift */,
 				9B0000152C50000000000001 /* PrivacyInfo.xcprivacy */,
+				9B00001F2C50000000000001 /* Assets.xcassets */,
 				9B0000182C50000000000001 /* InfoPlist.strings */,
 				A55143988C4C8F291BE72E9A /* GoogleService-Info.plist */,
 			);
@@ -84,6 +94,7 @@
 				9B00000D2C50000000000001 /* Sources */,
 				9B0000062C50000000000001 /* Frameworks */,
 				9B0000162C50000000000001 /* Resources */,
+				9B0000282C50000000000001 /* Upload Crashlytics dSYM */,
 			);
 			buildRules = (
 			);
@@ -94,6 +105,8 @@
 				16D66C9411832E1B7D572C76 /* FirebaseCore */,
 				A1BE688F1F56E46F4CAF1BC4 /* FirebaseRemoteConfig */,
 				1359B5E3E79A6103CB63C864 /* FirebaseAnalytics */,
+				9B0000242C50000000000001 /* GoogleMobileAds */,
+				9B0000262C50000000000001 /* FirebaseCrashlytics */,
 			);
 			productName = iosApp;
 			productReference = 9B0000052C50000000000001 /* iosApp.app */;
@@ -130,6 +143,7 @@
 			mainGroup = 9B0000072C50000000000001;
 			packageReferences = (
 				7C4F1707FE80007C7DCEAE3C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				9B0000232C50000000000001 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 			);
 			productRefGroup = 9B0000092C50000000000001 /* Products */;
 			projectDirPath = "";
@@ -147,6 +161,7 @@
 			files = (
 				9B0000142C50000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 				9B0000172C50000000000001 /* InfoPlist.strings in Resources */,
+				9B0000202C50000000000001 /* Assets.xcassets in Resources */,
 				C87B4FA04BDA1DA04158D48E /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -172,6 +187,27 @@
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\nexport GRADLE_OPTS=\"-Xss256m\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode -Dkotlin.native.disablePhases=CastsOptimization";
 		};
+		9B0000282C50000000000001 /* Upload Crashlytics dSYM */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Upload Crashlytics dSYM";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"${CONFIGURATION}\" = \"Release\" ]; then\n  \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nfi";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -181,6 +217,7 @@
 			files = (
 				9B0000012C50000000000001 /* iOSApp.swift in Sources */,
 				9B0000032C50000000000001 /* ContentView.swift in Sources */,
+				9B0000222C50000000000001 /* IosAdManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -236,7 +273,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -321,8 +358,10 @@
 		9B0000122C50000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 26;
+				DEVELOPMENT_TEAM = 3AD2DKQPF7;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -333,11 +372,10 @@
 				INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "고스톱 금액계산기";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "고스톱 정산 결과를 사진 앨범에 저장하기 위해 권한이 필요합니다.";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "맞춤형 광고를 제공하기 위해 다른 회사의 앱 및 웹사이트에서의 활동 정보를 사용하도록 허용합니다.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UIViewControllerBasedStatusBarAppearance = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -351,15 +389,17 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
 		9B0000132C50000000000001 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 26;
+				DEVELOPMENT_TEAM = 3AD2DKQPF7;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -370,11 +410,10 @@
 				INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "고스톱 금액계산기";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "고스톱 정산 결과를 사진 앨범에 저장하기 위해 권한이 필요합니다.";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "맞춤형 광고를 제공하기 위해 다른 회사의 앱 및 웹사이트에서의 활동 정보를 사용하도록 허용합니다.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UIViewControllerBasedStatusBarAppearance = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -388,7 +427,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -424,6 +463,14 @@
 				minimumVersion = 13.3.0;
 			};
 		};
+		9B0000232C50000000000001 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.13.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -441,6 +488,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 7C4F1707FE80007C7DCEAE3C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseRemoteConfig;
+		};
+		9B0000242C50000000000001 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9B0000232C50000000000001 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+		9B0000262C50000000000001 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7C4F1707FE80007C7DCEAE3C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

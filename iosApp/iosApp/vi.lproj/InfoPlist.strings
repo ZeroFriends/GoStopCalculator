@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "Tính tiền GoStop";
 "NSPhotoLibraryAddUsageDescription" = "Cần quyền truy cập thư viện ảnh để lưu kết quả tính tiền dưới dạng hình ảnh.";
+"NSUserTrackingUsageDescription" = "Quyền này được sử dụng để hiển thị quảng cáo phù hợp hơn với bạn.";

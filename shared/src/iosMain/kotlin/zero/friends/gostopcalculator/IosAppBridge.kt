@@ -7,6 +7,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import zero.friends.gostopcalculator.ads.IosInterstitialAdLauncher
+import zero.friends.gostopcalculator.ads.IosInterstitialAdLauncherRegistry
+import zero.friends.gostopcalculator.ads.IosNativeAdLoader
+import zero.friends.gostopcalculator.ads.IosNativeAdSlotProvider
+import zero.friends.gostopcalculator.ui.ads.NativeAdSlotProviderRegistry
 import zero.friends.gostopcalculator.util.analytics.AnalyticsTracker
 import zero.friends.gostopcalculator.util.analytics.AnalyticsTrackerRegistry
 import zero.friends.gostopcalculator.util.review.InAppReviewLauncher
@@ -40,6 +45,16 @@ fun installForceUpdateGateway(gateway: ForceUpdateGateway) {
 @Suppress("unused")
 fun installAnalyticsTracker(tracker: AnalyticsTracker) {
     AnalyticsTrackerRegistry.install(tracker)
+}
+
+@Suppress("unused")
+fun installInterstitialAdLauncher(launcher: IosInterstitialAdLauncher) {
+    IosInterstitialAdLauncherRegistry.install(launcher)
+}
+
+@Suppress("unused")
+fun installNativeAdLoader(loader: IosNativeAdLoader) {
+    NativeAdSlotProviderRegistry.install(IosNativeAdSlotProvider(loader))
 }
 
 @Suppress("unused")

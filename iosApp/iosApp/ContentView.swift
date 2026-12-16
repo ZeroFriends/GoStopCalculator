@@ -86,6 +86,7 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             IosAppBridgeKt.checkForForceUpdate()
+            IosAdManager.shared.requestTrackingAndStartIfNeeded()
         }
     }
 }
