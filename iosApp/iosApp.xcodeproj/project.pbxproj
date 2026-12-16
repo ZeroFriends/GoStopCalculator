@@ -185,7 +185,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\nexport GRADLE_OPTS=\"-Xss256m\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode -Dkotlin.native.disablePhases=CastsOptimization";
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\n\nresolve_java_home() {\n  if [ -n \"${JAVA_HOME:-}\" ] && [ -x \"${JAVA_HOME}/bin/java\" ]; then\n    echo \"$JAVA_HOME\"\n    return 0\n  fi\n  for candidate in \"$HOME/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home\" \"/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home\" \"/usr/local/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home\"; do\n    if [ -x \"$candidate/bin/java\" ]; then\n      echo \"$candidate\"\n      return 0\n    fi\n  done\n  if [ -x /usr/libexec/java_home ]; then\n    jh=\"$(/usr/libexec/java_home -v 21 2>/dev/null || /usr/libexec/java_home 2>/dev/null || true)\"\n    if [ -n \"$jh\" ] && [ -x \"$jh/bin/java\" ]; then\n      echo \"$jh\"\n      return 0\n    fi\n  fi\n  return 1\n}\n\nJAVA_HOME=\"$(resolve_java_home || true)\"\nif [ -z \"$JAVA_HOME\" ] || [ ! -x \"$JAVA_HOME/bin/java\" ]; then\n  echo \"error: Unable to locate Java 21 Runtime (JAVA_HOME not found).\" >&2\n  exit 1\nfi\nexport JAVA_HOME\nexport PATH=\"$JAVA_HOME/bin:$PATH\"\n\ncd \"$SRCROOT/..\"\nexport GRADLE_OPTS=\"-Xss256m\"\n\nset -- \":shared:embedAndSignAppleFrameworkForXcode\" \"-Dkotlin.native.disablePhases=CastsOptimization\"\nif [ \"${CI:-}\" = \"TRUE\" ] || { [ -z \"${ANDROID_HOME:-}\" ] && [ -z \"${ANDROID_SDK_ROOT:-}\" ] && [ ! -f \"$SRCROOT/../local.properties\" ]; }; then\n  set -- \"$@\" \"-PiosOnly=true\"\nfi\nif [ \"${CI:-}\" = \"TRUE\" ]; then\n  set -- \"$@\" \"--no-daemon\" \"-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Xss256m -Dfile.encoding=UTF-8\" \"-Dkotlin.daemon.jvmargs=-Xmx4g -Xss256m -Dfile.encoding=UTF-8\" \"-Dkotlin.native.daemon.jvmargs=-Xmx4g -Xss256m -Dfile.encoding=UTF-8\"\nfi\n\n./gradlew \"$@\"";
 		};
 		9B0000282C50000000000001 /* Upload Crashlytics dSYM */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -206,7 +206,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"${CONFIGURATION}\" = \"Release\" ]; then\n  \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nfi";
+			shellScript = "if [ \"${CONFIGURATION}\" = \"Release\" ]; then\n  CRASHLYTICS_RUN=\"\"\n  for candidate in \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" \"${CI_DERIVED_DATA_PATH:-}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" \"/Volumes/workspace/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"; do\n    if [ -x \"$candidate\" ]; then\n      CRASHLYTICS_RUN=\"$candidate\"\n      break\n    fi\n  done\n  if [ -n \"$CRASHLYTICS_RUN\" ]; then\n    \"$CRASHLYTICS_RUN\"\n  else\n    echo \"warning: Crashlytics/run script not found; skipping dSYM upload\"\n  fi\nfi";
 		};
 /* End PBXShellScriptBuildPhase section */
 

@@ -119,7 +119,7 @@ for yaml_path in root.rglob("*.yaml"):
 PY
 }
 inject_e2e_disable_args "$ANDROID_WORK_DIR" "DISABLE_FORCE_UPDATE"
-inject_e2e_disable_args "$IOS_WORK_DIR" "DISABLE_IN_APP_REVIEW,DISABLE_FORCE_UPDATE"
+inject_e2e_disable_args "$IOS_WORK_DIR" "DISABLE_IN_APP_REVIEW,DISABLE_FORCE_UPDATE,DISABLE_ADS"
 
 reset_android_app_state() {
     local dev="$1"

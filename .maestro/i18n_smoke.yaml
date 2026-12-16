@@ -9,6 +9,7 @@ appId: zero.friends.gostopcalculator
     stopApp: true
     arguments:
       DISABLE_FORCE_UPDATE: "true"
+      DISABLE_ADS: "true"
 
 - extendedWaitUntil:
     visible: "Close|${EXPECTED_START_TEXT}"

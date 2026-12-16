@@ -1,3 +1,4 @@
+import com.android.build.gradle.LibraryExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
@@ -5,22 +6,26 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     kotlin("plugin.compose")
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
 }
 
-android {
-    namespace = "zero.friends.shared"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+val isIosOnly = providers.gradleProperty("iosOnly").map(String::toBoolean).getOrElse(false)
 
-    defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
-    }
+if (!isIosOnly) {
+    apply(plugin = libs.plugins.android.library.get().pluginId)
+    extensions.configure<LibraryExtension>("android") {
+        namespace = "zero.friends.shared"
+        compileSdk = libs.versions.compileSdk.get().toInt()
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        defaultConfig {
+            minSdk = libs.versions.minSdk.get().toInt()
+        }
+
+        compileOptions {
+            sourceCompatibility = JavaVersion.VERSION_21
+            targetCompatibility = JavaVersion.VERSION_21
+        }
     }
 }
 
@@ -44,7 +49,9 @@ kotlin {
     }
     jvmToolchain(21)
 
-    androidTarget()
+    if (!isIosOnly) {
+        androidTarget()
+    }
     listOf(
         iosArm64(),
         iosSimulatorArm64()
@@ -74,8 +81,10 @@ kotlin {
             implementation(libs.androidx.room.runtime)
             implementation(libs.androidx.sqlite.bundled)
         }
-        androidMain.dependencies {
-            implementation(libs.androidx.activity.compose)
+        if (!isIosOnly) {
+            getByName("androidMain").dependencies {
+                implementation(libs.androidx.activity.compose)
+            }
         }
 
         commonTest.dependencies {
@@ -87,13 +96,16 @@ kotlin {
 }
 
 dependencies {
-    // kotlin-inject KSP
-    add("kspAndroid", libs.kotlin.inject.compiler.ksp)
+    if (!isIosOnly) {
+        // kotlin-inject KSP
+        add("kspAndroid", libs.kotlin.inject.compiler.ksp)
+        // Room KSP
+        add("kspAndroid", libs.androidx.room.compiler)
+    }
+
     add("kspIosArm64", libs.kotlin.inject.compiler.ksp)
     add("kspIosSimulatorArm64", libs.kotlin.inject.compiler.ksp)
 
-    // Room KSP
-    add("kspAndroid", libs.androidx.room.compiler)
     add("kspIosArm64", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
 }
