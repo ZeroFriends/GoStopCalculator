@@ -25,7 +25,7 @@
 
 ## 고객 지원 및 자주 묻는 질문 (Support & FAQ)
 
-- **문의 이메일**: [zerofriends94@gmail.com](mailto:zerofriends94@gmail.com)
+- **문의 이메일**: [zozero94@gmail.com](mailto:zozero94@gmail.com)
 - **개인정보처리방침 (Privacy Policy)**: [https://zerofriends.github.io/GoStopCalculator/privacy](https://zerofriends.github.io/GoStopCalculator/privacy)
 
 ### Q. 인터넷 연결 없이도 사용할 수 있나요?
@@ -43,5 +43,5 @@
 
 **GoStop Calculator** is an offline score and payout calculator for Korean Go-Stop / Matgo card games (2–4 players) on Android and iOS. No account is required and no real-money gambling is involved.
 
-- **Support Email**: [zerofriends94@gmail.com](mailto:zerofriends94@gmail.com)
+- **Support Email**: [zozero94@gmail.com](mailto:zozero94@gmail.com)
 - **Privacy Policy**: [https://zerofriends.github.io/GoStopCalculator/privacy](https://zerofriends.github.io/GoStopCalculator/privacy)
