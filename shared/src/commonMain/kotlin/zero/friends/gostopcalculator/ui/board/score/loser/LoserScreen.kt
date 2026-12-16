@@ -96,7 +96,8 @@ fun LoserScreen(
     onBack: () -> Unit,
     onExit: () -> Unit,
     onSelectLoser: (Gamer, LoserOption) -> Unit,
-    onShowManual: () -> Unit
+    onShowManual: () -> Unit,
+    nagariStripText: String? = null,
 ) {
     ScorePhaseLayout(
         gameTitle = game.name,
@@ -108,7 +109,8 @@ fun LoserScreen(
         buttonEnabled = true,
         onBack = onBack,
         onExit = onExit,
-        onButtonClick = onComplete
+        onButtonClick = onComplete,
+        nagariStripText = nagariStripText,
     ) {
         LoserGamerList(
             gamers = gamers,
@@ -126,7 +128,7 @@ private fun LoserGamerList(
     seller: Gamer?,
     winner: Gamer?,
     onSelectLoser: (Gamer, LoserOption) -> Unit,
-    onShowManual: () -> Unit
+    onShowManual: () -> Unit,
 ) {
     val losers = remember(gamers, winner?.id, seller?.id) {
         gamers.filter { it.id != winner?.id && it.id != seller?.id }

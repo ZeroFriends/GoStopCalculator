@@ -23,9 +23,17 @@ data class RoundEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val gameId: Long = 0,
     val name: String = "",
+    val isNagari: Boolean = false,
+    val nagariStreak: Int = 0,
 ) {
     companion object {
-        fun RoundEntity.toRound() = Round(id = id, gameId = gameId, name = name)
+        fun RoundEntity.toRound() = Round(
+            id = id,
+            gameId = gameId,
+            name = name,
+            isNagari = isNagari,
+            nagariStreak = nagariStreak,
+        )
     }
 }
 

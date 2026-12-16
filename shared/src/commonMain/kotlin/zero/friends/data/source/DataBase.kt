@@ -31,7 +31,7 @@ import zero.friends.data.util.SerializationConverters
         GamerEntity::class,
         RoundEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(SerializationConverters::class)
@@ -74,11 +74,25 @@ val MIGRATION_3_4: Migration = object : Migration(3, 4) {
     }
 }
 
+val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "ALTER TABLE RoundEntity ADD COLUMN isNagari INTEGER NOT NULL DEFAULT 0"
+        )
+        connection.execSQL(
+            "ALTER TABLE RoundEntity ADD COLUMN nagariStreak INTEGER NOT NULL DEFAULT 0"
+        )
+        connection.execSQL(
+            "ALTER TABLE GamerEntity ADD COLUMN nagariCount INTEGER NOT NULL DEFAULT 0"
+        )
+    }
+}
+
 fun getRoomDatabase(
     builder: RoomDatabase.Builder<DataBase>
 ): DataBase {
     return builder
-        .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+        .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
         .fallbackToDestructiveMigration(dropAllTables = true)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)

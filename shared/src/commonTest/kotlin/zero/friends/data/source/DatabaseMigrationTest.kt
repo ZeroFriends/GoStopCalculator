@@ -176,5 +176,46 @@ class DatabaseMigrationTest {
         val decoded = legacyJson.decodeFromString<RoundTrace>(v2Json)
         assertEquals(0, decoded.terms.single().factors.shakeCount)
         assertEquals(0, decoded.terms.single().factors.bombCount)
+        assertEquals(0, decoded.terms.single().factors.nagariCount)
+    }
+
+    @Test
+    fun `MIGRATION_4_5 upgrades v4 to v5 and RoundEntity and GamerEntity map Nagari fields cleanly`() {
+        assertEquals(4, MIGRATION_4_5.startVersion)
+        assertEquals(5, MIGRATION_4_5.endVersion)
+
+        val connection = RecordingConnection()
+        MIGRATION_4_5.migrate(connection)
+
+        assertEquals(
+            listOf(
+                "ALTER TABLE RoundEntity ADD COLUMN isNagari INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE RoundEntity ADD COLUMN nagariStreak INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE GamerEntity ADD COLUMN nagariCount INTEGER NOT NULL DEFAULT 0",
+            ),
+            connection.executedSql
+        )
+        assertTrue(connection.statements.all { it.stepped && it.closed })
+
+        val defaultRound = RoundEntity(id = 1L, gameId = 2L).toRound()
+        assertEquals(false, defaultRound.isNagari)
+        assertEquals(0, defaultRound.nagariStreak)
+
+        val nagariRound = RoundEntity(id = 4L, gameId = 2L, isNagari = true, nagariStreak = 2).toRound()
+        assertEquals(true, nagariRound.isNagari)
+        assertEquals(2, nagariRound.nagariStreak)
+
+        val gamerWithNagari = Gamer(
+            id = 12L,
+            roundId = 5L,
+            playerId = 7L,
+            gameId = 2L,
+            name = "플레이어 3",
+            score = 4,
+            go = 0,
+            nagariCount = 3,
+            winnerOption = WinnerOption.Winner,
+        ).toGamerEntity().toGamer()
+        assertEquals(3, gamerWithNagari.nagariCount)
     }
 }

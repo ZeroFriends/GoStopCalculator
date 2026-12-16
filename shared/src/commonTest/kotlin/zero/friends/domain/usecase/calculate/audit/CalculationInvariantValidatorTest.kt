@@ -2,7 +2,6 @@ package zero.friends.domain.usecase.calculate.audit
 
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -491,5 +490,62 @@ class CalculationInvariantValidatorTest {
         val settledGamers = gamerRepo.getRoundGamers(9L)
         val trace = BuildRoundTraceUseCase(ruleRepo, gamerRepo, loserUseCase).invoke(1L, 9L)
         assertNull(validator.validateRound(AuditPhase.ROUND_CALCULATE, 1L, 9L, settledGamers, rules, trace))
+    }
+
+    @Test
+    fun `순수 무승부 나가리와 광팔기·첫뻑 나가리 및 나가리+흔들기+폭탄+고박 독박 라운드는 감사 위반이 없다`() = runTest {
+        val rules = defaultRules(score = 100, fuck = 500, sell = 500)
+
+        // (a) 순수 0원 나가리
+        val pureDraw = listOf(
+            Gamer(id = 1, playerId = 11, roundId = 20, name = "A"),
+            Gamer(id = 2, playerId = 12, roundId = 20, name = "B"),
+        )
+        val (savedPure, tracePure) = executeRound(gameId = 10, roundId = 20, rules = rules, initialGamers = pureDraw)
+        assertNull(tracePure)
+        assertNull(validator.validateRound(AuditPhase.ROUND_CALCULATE, 10, 20, savedPure, rules, tracePure))
+        assertNull(validator.validateRound(AuditPhase.ROUND_DETAIL, 10, 20, savedPure, rules, tracePure))
+
+        // (b) 광팔기(P1 2장=+3000) + 첫뻑(P2=0) 나가리
+        val auxNagari = listOf(
+            Gamer(id = 1, playerId = 11, roundId = 21, name = "S", score = 2, sellerOption = SellerOption.Seller),
+            Gamer(id = 2, playerId = 12, roundId = 21, name = "P2", scoreOption = listOf(ScoreOption.FirstFuck)),
+            Gamer(id = 3, playerId = 13, roundId = 21, name = "P3"),
+            Gamer(id = 4, playerId = 14, roundId = 21, name = "P4"),
+        )
+        val (savedAux, traceAux) = executeRound(
+            gameId = 11,
+            roundId = 21,
+            rules = rules,
+            initialGamers = auxNagari,
+            seller = auxNagari.first(),
+            winner = null,
+        )
+        assertNotNull(traceAux)
+        assertNull(validator.validateRound(AuditPhase.ROUND_CALCULATE, 11, 21, savedAux, rules, traceAux))
+        assertNull(validator.validateRound(AuditPhase.ROUND_DETAIL, 11, 21, savedAux, rules, traceAux))
+
+        // seller.nagariCount != 0 오염 시 SELLER_ROLE_CONTAMINATION 탐지
+        val contaminated = savedAux.map { if (it.sellerOption != null) it.copy(nagariCount = 1) else it }
+        val contaminationReport = validator.validateRound(AuditPhase.ROUND_CALCULATE, 11, 21, contaminated, rules, traceAux)
+        assertNotNull(contaminationReport)
+        assertTrue(contaminationReport.violations.any { it.code == CalculationViolationCode.SELLER_ROLE_CONTAMINATION })
+
+        // (c) 나가리 2연속 + 흔들기1 + 폭탄1 + 3인 고박 독박
+        val stacked = listOf(
+            Gamer(id = 1, playerId = 21, roundId = 22, name = "W", score = 3, shakeCount = 1, bombCount = 1, nagariCount = 2, winnerOption = WinnerOption.Winner),
+            Gamer(id = 2, playerId = 22, roundId = 22, name = "L1", loserOption = listOf(LoserOption.PeaBak)),
+            Gamer(id = 3, playerId = 23, roundId = 22, name = "L2", loserOption = listOf(LoserOption.GoBak)),
+        )
+        val (savedStacked, traceStacked) = executeRound(
+            gameId = 12,
+            roundId = 22,
+            rules = rules,
+            initialGamers = stacked,
+            winner = stacked.first(),
+        )
+        assertNotNull(traceStacked)
+        assertNull(validator.validateRound(AuditPhase.ROUND_CALCULATE, 12, 22, savedStacked, rules, traceStacked))
+        assertNull(validator.validateRound(AuditPhase.ROUND_DETAIL, 12, 22, savedStacked, rules, traceStacked))
     }
 }

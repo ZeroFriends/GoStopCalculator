@@ -3,6 +3,7 @@ package zero.friends.domain.model
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import zero.friends.domain.usecase.calculate.calculateGoScore
+import zero.friends.domain.usecase.calculate.calculateNagariMultiplier
 import zero.friends.domain.usecase.calculate.calculateShakeBombMultiplier
 import zero.friends.domain.usecase.calculate.calculateWinnerScore
 
@@ -61,5 +62,22 @@ class GoPointsTest {
         assertEquals(0, calculateWinnerScore(baseScore = 0, goCount = 0, shakeCount = 2, bombCount = 1))
         // 오버플로우 가드
         assertEquals(Int.MAX_VALUE, calculateWinnerScore(baseScore = 8_519_680, goCount = 10, shakeCount = 3, bombCount = 3))
+    }
+
+    @Test
+    fun `나가리 배수는 연속 횟수만큼 2의 거듭제곱으로 누적되고 흔들기·폭탄과 합산된다`() {
+        assertEquals(1, calculateNagariMultiplier(0))
+        assertEquals(1, calculateNagariMultiplier(-2))
+        assertEquals(2, calculateNagariMultiplier(1))
+        assertEquals(4, calculateNagariMultiplier(2))
+        assertEquals(8, calculateNagariMultiplier(3))
+
+        assertEquals(4, calculateShakeBombMultiplier(shakeCount = 1, bombCount = 0, nagariCount = 1))
+        assertEquals(8, calculateShakeBombMultiplier(shakeCount = 1, bombCount = 1, nagariCount = 1))
+        assertEquals(16, calculateShakeBombMultiplier(shakeCount = 1, bombCount = 1, nagariCount = 2))
+
+        // 7점 0고 흔들기1 + 나가리 2연속 -> 7 * 2^3 = 56점
+        assertEquals(56, calculateWinnerScore(baseScore = 7, goCount = 0, shakeCount = 1, bombCount = 0, nagariCount = 2))
+        assertEquals(Int.MAX_VALUE, calculateWinnerScore(baseScore = 100_000, goCount = 5, shakeCount = 2, bombCount = 2, nagariCount = 15))
     }
 }

@@ -1,6 +1,8 @@
 package zero.friends.gostopcalculator.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -10,7 +12,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -18,6 +24,7 @@ import zero.friends.domain.model.Player
 import zero.friends.gostopcalculator.di.AppComponent
 import zero.friends.gostopcalculator.di.createAppComponent
 import zero.friends.gostopcalculator.theme.GoStopTheme
+import zero.friends.gostopcalculator.ui.common.ForceUpdateDialog
 import zero.friends.gostopcalculator.ui.common.NetworkRequiredDialog
 import zero.friends.gostopcalculator.ui.board.main.BoardScreen
 import zero.friends.gostopcalculator.ui.board.main.BoardViewModel
@@ -39,6 +46,9 @@ import zero.friends.gostopcalculator.ui.precondition.PlayerViewModel
 import zero.friends.gostopcalculator.ui.precondition.RuleScreen
 import zero.friends.gostopcalculator.ui.precondition.RuleViewModel
 import zero.friends.gostopcalculator.ui.splash.SplashScreen
+import zero.friends.gostopcalculator.util.ShareLaunchResult
+import zero.friends.gostopcalculator.util.analytics.GoStopScreenName
+import zero.friends.gostopcalculator.util.analytics.TrackScreenView
 
 private data class PendingAdGateAction(
     val onProceed: () -> Unit,
@@ -56,6 +66,7 @@ fun AppNavigator(
     onContinueOffline: () -> Unit = {},
     onNativeNavigate: ((NativeNavCommand) -> Unit)? = null,
     onNativePop: (() -> Unit)? = null,
+    showForceUpdateDialog: Boolean = true,
 ) {
     GoStopTheme {
         val navController = rememberNavController(
@@ -111,9 +122,14 @@ fun AppNavigator(
             }
         }
 
-        NavHost(
-            navController = navController
-        ) {
+        LaunchedEffect(appComponent) {
+            appComponent.forceUpdateCoordinator.checkForUpdate()
+        }
+
+        ScreenVisibilityProvider(appComponent = appComponent) {
+            NavHost(
+                navController = navController
+            ) {
             composable<Route.Splash> {
                 var isCleanUpDone by remember { mutableStateOf(false) }
                 var isSplashAnimDone by remember { mutableStateOf(false) }
@@ -134,6 +150,7 @@ fun AppNavigator(
                 )
 
                 LaunchedEffect(Unit) {
+                    appComponent.inAppReviewCoordinator.clearPendingReviewTriggers()
                     appComponent.cleanEmptyRoundsUseCase()
                     isCleanUpDone = true
                     tryNavigateToHistory()
@@ -141,6 +158,9 @@ fun AppNavigator(
             }
 
             composable<Route.History> {
+                LaunchedEffect(Unit) {
+                    appComponent.inAppReviewCoordinator.clearPendingReviewTriggers()
+                }
                 val historyViewModel: HistoryViewModel = viewModel { appComponent.historyViewModel }
                 HistoryScreen(
                     viewModel = historyViewModel,
@@ -168,37 +188,88 @@ fun AppNavigator(
             screenComposable<Route.Board.Calculate>(appComponent, navigateFromRoute, popFromRoute, requestAdGatedNavigation)
             screenComposable<Route.Board.Detail>(appComponent, navigateFromRoute, popFromRoute, requestAdGatedNavigation)
             screenComposable<Route.Board.RuleLog>(appComponent, navigateFromRoute, popFromRoute, requestAdGatedNavigation)
-            screenComposable<Route.Board.Manual>(appComponent, navigateFromRoute, popFromRoute, requestAdGatedNavigation)
+                screenComposable<Route.Board.Manual>(appComponent, navigateFromRoute, popFromRoute, requestAdGatedNavigation)
+            }
         }
 
-        val activeGate = pendingAdGate
-        if (activeGate != null) {
-            NetworkRequiredDialog(
-                showRetryError = showNetworkRetryError,
-                retryAttemptCount = networkRetryAttempts,
-                onRetry = {
-                    if (pendingAdGate !== activeGate) return@NetworkRequiredDialog
-                    if (currentOnRetryNetwork()) {
-                        clearAdGate()
-                        activeGate.onProceed()
-                    } else {
-                        showNetworkRetryError = true
-                        networkRetryAttempts += 1
-                    }
-                },
-                onContinueOffline = {
-                    if (pendingAdGate !== activeGate) return@NetworkRequiredDialog
-                    clearAdGate()
-                    currentOnContinueOffline()
+        ForceUpdateAndNetworkOverlayHost(
+            appComponent = appComponent,
+            showForceUpdateDialog = showForceUpdateDialog,
+            pendingAdGate = pendingAdGate,
+            showNetworkRetryError = showNetworkRetryError,
+            networkRetryAttempts = networkRetryAttempts,
+            onRetryNetwork = currentOnRetryNetwork,
+            onContinueOffline = currentOnContinueOffline,
+            onClearAdGate = ::clearAdGate,
+            onRetryFailed = {
+                showNetworkRetryError = true
+                networkRetryAttempts += 1
+            },
+        )
+    }
+}
+
+@Composable
+internal fun ScreenVisibilityProvider(
+    appComponent: AppComponent,
+    content: @Composable () -> Unit,
+) {
+    val isScreenVisible = LocalScreenVisible.current
+    val forceUpdateState by appComponent.forceUpdateCoordinator.uiState.collectAsState()
+    CompositionLocalProvider(
+        LocalScreenVisible provides (isScreenVisible && !forceUpdateState.isUpdateRequired),
+        content = content,
+    )
+}
+
+@Composable
+private fun ForceUpdateAndNetworkOverlayHost(
+    appComponent: AppComponent,
+    showForceUpdateDialog: Boolean,
+    pendingAdGate: PendingAdGateAction?,
+    showNetworkRetryError: Boolean,
+    networkRetryAttempts: Int,
+    onRetryNetwork: () -> Boolean,
+    onContinueOffline: () -> Unit,
+    onClearAdGate: () -> Unit,
+    onRetryFailed: () -> Unit,
+) {
+    val forceUpdateState by appComponent.forceUpdateCoordinator.uiState.collectAsState()
+    val latestPendingAdGate by rememberUpdatedState(pendingAdGate)
+    val activeGate = pendingAdGate
+    if (activeGate != null && !forceUpdateState.isUpdateRequired) {
+        NetworkRequiredDialog(
+            showRetryError = showNetworkRetryError,
+            retryAttemptCount = networkRetryAttempts,
+            onRetry = {
+                if (latestPendingAdGate !== activeGate) return@NetworkRequiredDialog
+                if (onRetryNetwork()) {
+                    onClearAdGate()
                     activeGate.onProceed()
-                },
-                onDismiss = {
-                    if (pendingAdGate !== activeGate) return@NetworkRequiredDialog
-                    clearAdGate()
-                    activeGate.onDismiss()
-                },
-            )
-        }
+                } else {
+                    onRetryFailed()
+                }
+            },
+            onContinueOffline = {
+                if (latestPendingAdGate !== activeGate) return@NetworkRequiredDialog
+                onClearAdGate()
+                onContinueOffline()
+                activeGate.onProceed()
+            },
+            onDismiss = {
+                if (latestPendingAdGate !== activeGate) return@NetworkRequiredDialog
+                onClearAdGate()
+                activeGate.onDismiss()
+            },
+        )
+    }
+
+    if (showForceUpdateDialog && forceUpdateState.isUpdateRequired) {
+        ForceUpdateDialog(
+            onUpdateClick = {
+                appComponent.forceUpdateCoordinator.onUpdateClick()
+            },
+        )
     }
 }
 
@@ -234,6 +305,10 @@ fun RouteScreenContent(
 
     when (route) {
         is Route.Precondition.Player -> {
+            TrackScreenView(
+                screenName = GoStopScreenName.PLAYER_SETUP,
+                screenClass = "PlayerScreen",
+            )
             val playerViewModel: PlayerViewModel = viewModel { appComponent.playerViewModel }
             PlayerScreen(
                 viewModel = playerViewModel,
@@ -250,6 +325,10 @@ fun RouteScreenContent(
         }
 
         is Route.Precondition.Rule -> {
+            TrackScreenView(
+                screenName = GoStopScreenName.RULE_SETUP,
+                screenClass = "RuleScreen",
+            )
             val players: List<Player> = remember(route.playersJson) {
                 runCatching {
                     Json.decodeFromString<List<Player>>(route.playersJson)
@@ -281,6 +360,10 @@ fun RouteScreenContent(
         }
 
         is Route.Board.Main -> {
+            TrackScreenView(
+                screenName = GoStopScreenName.BOARD_MAIN,
+                screenClass = "BoardScreen",
+            )
             val boardViewModel: BoardViewModel = viewModel(key = route.gameId.toString()) {
                 appComponent.boardViewModelFactory(route.gameId)
             }
@@ -308,11 +391,23 @@ fun RouteScreenContent(
                 },
                 openManual = {
                     onNavigate(Route.Board.Manual(initialTab = ManualTab.CardScores.index), NativePopTarget.NONE, false)
+                },
+                onBoardVisible = { hasBlockingOverlay ->
+                    appComponent.inAppReviewCoordinator.onBoardScreenVisible {
+                        hasBlockingOverlay() || appComponent.forceUpdateCoordinator.uiState.value.isUpdateRequired
+                    }
                 }
             )
         }
 
         is Route.Board.Prepare -> {
+            TrackScreenView(
+                screenName = GoStopScreenName.PREPARE_ROUND,
+                screenClass = "PrepareScreen",
+            )
+            LaunchedEffect(route) {
+                appComponent.inAppReviewCoordinator.clearPendingReviewTriggers()
+            }
             val prepareViewModel: PrepareViewModel = viewModel(key = route.gameId.toString()) {
                 appComponent.prepareViewModelFactory(route.gameId)
             }
@@ -331,6 +426,9 @@ fun RouteScreenContent(
         }
 
         is Route.Board.Score -> {
+            LaunchedEffect(route) {
+                appComponent.inAppReviewCoordinator.clearPendingReviewTriggers()
+            }
             val scoreViewModel: ScoreViewModel = viewModel(key = "${route.gameId}_${route.roundId}") {
                 appComponent.scoreViewModelFactory(route.gameId, route.roundId)
             }
@@ -373,6 +471,16 @@ fun RouteScreenContent(
         }
 
         is Route.Board.Calculate -> {
+            TrackScreenView(
+                screenName = GoStopScreenName.FINAL_CALCULATE,
+                screenClass = "ResultScreen",
+            )
+            DisposableEffect(route) {
+                appComponent.inAppReviewCoordinator.onResultScreenEntered()
+                onDispose {
+                    appComponent.inAppReviewCoordinator.onResultScreenExited()
+                }
+            }
             val resultViewModel: ResultViewModel = viewModel(key = "calculate_${route.gameId}") {
                 appComponent.resultViewModelFactory(route.gameId, 0L, ScreenType.Calculate)
             }
@@ -382,15 +490,23 @@ fun RouteScreenContent(
                 uiState = uiState,
                 roundTraceFormatter = appComponent.roundTraceFormatter,
                 onBackClick = onBack,
-                onShareClick = { graphicsLayer ->
-                    coroutineScope.launch {
-                        appComponent.screenCaptureManager.captureAndShare(graphicsLayer)
-                    }
-                }
+                onShareCapture = { graphicsLayer ->
+                    captureAndShareResult(coroutineScope, appComponent, graphicsLayer)
+                },
             )
         }
 
         is Route.Board.Detail -> {
+            TrackScreenView(
+                screenName = GoStopScreenName.ROUND_DETAIL,
+                screenClass = "ResultScreen",
+            )
+            DisposableEffect(route) {
+                appComponent.inAppReviewCoordinator.onResultScreenEntered()
+                onDispose {
+                    appComponent.inAppReviewCoordinator.onResultScreenExited()
+                }
+            }
             val resultViewModel: ResultViewModel = viewModel(key = "detail_${route.gameId}_${route.roundId}") {
                 appComponent.resultViewModelFactory(route.gameId, route.roundId, ScreenType.Detail)
             }
@@ -406,15 +522,17 @@ fun RouteScreenContent(
                         true,
                     )
                 },
-                onShareClick = { graphicsLayer ->
-                    coroutineScope.launch {
-                        appComponent.screenCaptureManager.captureAndShare(graphicsLayer)
-                    }
-                }
+                onShareCapture = { graphicsLayer ->
+                    captureAndShareResult(coroutineScope, appComponent, graphicsLayer)
+                },
             )
         }
 
         is Route.Board.RuleLog -> {
+            TrackScreenView(
+                screenName = GoStopScreenName.RULE_LOG,
+                screenClass = "RuleLogScreen",
+            )
             val ruleLogViewModel: RuleLogViewModel = viewModel(key = route.gameId.toString()) {
                 appComponent.ruleLogViewModelFactory(route.gameId)
             }
@@ -435,5 +553,27 @@ fun RouteScreenContent(
         is Route.Splash,
         is Route.History,
         is Route.Board.End -> Unit
+    }
+}
+
+private suspend fun captureAndShareResult(
+    coroutineScope: CoroutineScope,
+    appComponent: AppComponent,
+    graphicsLayer: GraphicsLayer,
+) {
+    val result = appComponent.screenCaptureManager.captureAndShare(
+        graphicsLayer = graphicsLayer,
+        onShareCompleted = {
+            coroutineScope.launch(Dispatchers.Main) {
+                appComponent.inAppReviewCoordinator.onShareCompleted {
+                    appComponent.forceUpdateCoordinator.uiState.value.isUpdateRequired
+                }
+            }
+        },
+    )
+    when (result) {
+        ShareLaunchResult.LAUNCHED_ASYNC -> appComponent.inAppReviewCoordinator.onShareSheetLaunchedAsync()
+        ShareLaunchResult.PRESENTED_WITH_CALLBACK -> Unit
+        ShareLaunchResult.FAILED -> Unit
     }
 }

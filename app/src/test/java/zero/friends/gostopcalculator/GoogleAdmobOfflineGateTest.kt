@@ -1,5 +1,6 @@
 package zero.friends.gostopcalculator
 
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -131,5 +132,13 @@ class GoogleAdmobOfflineGateTest {
         assertTrue(isCooldownWindowActive(lastMarkedElapsedMs = 1_000L, nowElapsedMs = 10_999L, cooldownMillis = cooldown))
         assertFalse(isCooldownWindowActive(lastMarkedElapsedMs = 1_000L, nowElapsedMs = 11_000L, cooldownMillis = cooldown))
         assertFalse(isCooldownWindowActive(lastMarkedElapsedMs = 5_000L, nowElapsedMs = 4_000L, cooldownMillis = cooldown))
+    }
+
+    @Test
+    fun `NETWORK_ERROR와 NO_FILL은 Crashlytics 예외 기록에서 제외하고 그 외 로드 오류는 기록한다`() {
+        assertFalse(shouldReportAdLoadException(LoadAdError.ErrorCode.NETWORK_ERROR))
+        assertFalse(shouldReportAdLoadException(LoadAdError.ErrorCode.NO_FILL))
+        assertTrue(shouldReportAdLoadException(LoadAdError.ErrorCode.INTERNAL_ERROR))
+        assertTrue(shouldReportAdLoadException(LoadAdError.ErrorCode.INVALID_REQUEST))
     }
 }

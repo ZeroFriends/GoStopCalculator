@@ -48,4 +48,8 @@ class RoundRepositoryImpl @Inject constructor(private val roundDao: RoundDao) : 
     override suspend fun updateRoundName(roundId: Long, name: String) {
         roundDao.updateRoundName(roundId, name)
     }
+
+    override suspend fun updateRoundNagari(roundId: Long, isNagari: Boolean, nagariStreak: Int) {
+        roundDao.updateRoundNagari(roundId, isNagari, nagariStreak)
+    }
 }

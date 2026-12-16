@@ -16,5 +16,9 @@ abstract class AndroidAppComponent(
     fun provideContext(): Context = GoStopApplication.instance
 
     val netWorkChecker: NetWorkChecker by lazy { NetWorkChecker(provideContext()) }
-    val googleAdmob: GoogleAdmob by lazy { GoogleAdmob(provideContext(), netWorkChecker) }
+    private val googleAdmobLazy = lazy { GoogleAdmob(provideContext(), netWorkChecker) }
+    val googleAdmob: GoogleAdmob get() = googleAdmobLazy.value
+
+    fun isShowingAdNow(): Boolean =
+        googleAdmobLazy.isInitialized() && googleAdmobLazy.value.isShowingAdNow()
 }

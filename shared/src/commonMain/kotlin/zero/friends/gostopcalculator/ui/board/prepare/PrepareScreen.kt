@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,8 @@ import zero.friends.gostopcalculator.shared.generated.resources.complete
 import zero.friends.gostopcalculator.shared.generated.resources.fail_over_gamer
 import zero.friends.gostopcalculator.shared.generated.resources.ic_check_small
 import zero.friends.gostopcalculator.shared.generated.resources.ic_hero_group
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_prepare_strip_single
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_prepare_strip_streak_format
 import zero.friends.gostopcalculator.shared.generated.resources.player_list
 import zero.friends.gostopcalculator.shared.generated.resources.prepare_create_round_error
 import zero.friends.gostopcalculator.shared.generated.resources.prepare_highlight_2_to_4
@@ -66,6 +69,7 @@ import zero.friends.gostopcalculator.ui.board.score.common.ScoreTextDark
 import zero.friends.gostopcalculator.ui.board.score.common.StatusPillBadge
 import zero.friends.gostopcalculator.ui.common.BackHandler
 import zero.friends.gostopcalculator.ui.common.CenterTextTopBar
+import zero.friends.gostopcalculator.ui.common.NagariFloatingStrip
 import zero.friends.gostopcalculator.ui.common.background.GoStopButtonBackground
 
 private sealed interface PrepareEvent {
@@ -156,13 +160,30 @@ private fun PrepareScreen(
             backgroundColor = ScoreCanvasBg,
             onClick = { event(PrepareEvent.Complete) },
         ) {
-            LazyColumn(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = topBarPadding),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (uiState.activeNagariStreak > 0) {
+                    val stripText = if (uiState.activeNagariStreak == 1) {
+                        stringResource(Res.string.nagari_prepare_strip_single)
+                    } else {
+                        stringResource(
+                            Res.string.nagari_prepare_strip_streak_format,
+                            uiState.activeNagariStreak,
+                        )
+                    }
+                    NagariFloatingStrip(text = stripText)
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                 item(key = "prepare_hero") {
                     ScoreHeroCard(
                         icon = Res.drawable.ic_hero_group,
@@ -214,6 +235,7 @@ private fun PrepareScreen(
                         onClick = { event(PrepareEvent.OnClickPlayer(player, !isCheck)) }
                     )
                 }
+            }
             }
         }
     }

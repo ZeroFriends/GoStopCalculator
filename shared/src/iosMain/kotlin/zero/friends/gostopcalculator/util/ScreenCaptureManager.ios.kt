@@ -35,26 +35,35 @@ actual class ScreenCaptureManager actual constructor() {
     actual suspend fun captureAndShare(
         graphicsLayer: GraphicsLayer,
         authority: String,
-        fileNamePrefix: String
-    ) {
-        if (!shareMutex.tryLock()) return
-        try {
+        fileNamePrefix: String,
+        onShareCompleted: () -> Unit,
+    ): ShareLaunchResult {
+        if (!shareMutex.tryLock()) return ShareLaunchResult.FAILED
+        return try {
             val imageBitmap = withContext(Dispatchers.Main.immediate) {
                 runCatching { graphicsLayer.toImageBitmap() }.getOrNull()
-            } ?: return
+            } ?: return ShareLaunchResult.FAILED
             val bytes = withContext(Dispatchers.Default) {
                 imageBitmap.encodeToPngBytes()
-            } ?: return
-            val uiImage = bytes.toUIImage() ?: return
+            } ?: return ShareLaunchResult.FAILED
+            val uiImage = bytes.toUIImage() ?: return ShareLaunchResult.FAILED
 
             withContext(Dispatchers.Main.immediate) {
+                val presenter = topViewController() ?: return@withContext ShareLaunchResult.FAILED
                 val itemSource = ImageActivityItemSource(uiImage)
                 val activityViewController = UIActivityViewController(
                     activityItems = listOf(itemSource),
                     applicationActivities = null
                 )
-
-                val presenter = topViewController() ?: return@withContext
+                var completionHandled = false
+                activityViewController.completionWithItemsHandler = { _, completed, _, activityError ->
+                    if (!completionHandled) {
+                        completionHandled = true
+                        if (completed && activityError == null) {
+                            onShareCompleted()
+                        }
+                    }
+                }
                 activityViewController.popoverPresentationController?.apply {
                     sourceView = presenter.view
                     sourceRect = presenter.view.bounds
@@ -64,11 +73,13 @@ actual class ScreenCaptureManager actual constructor() {
                     animated = true,
                     completion = null
                 )
+                ShareLaunchResult.PRESENTED_WITH_CALLBACK
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
             // ignore all non-cancellation errors
+            ShareLaunchResult.FAILED
         } finally {
             shareMutex.unlock()
         }

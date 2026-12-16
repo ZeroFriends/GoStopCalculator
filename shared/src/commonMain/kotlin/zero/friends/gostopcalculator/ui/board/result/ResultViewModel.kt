@@ -90,32 +90,55 @@ class ResultViewModel(
         }
     }
 
+    private data class DetailSnapshot(
+        val gameName: String,
+        val roundName: String,
+        val roundNumber: Int,
+        val isNagari: Boolean,
+        val nagariStreak: Int,
+        val gamers: List<Gamer>,
+    )
+
     private fun loadDetailData() {
         viewModelScope.launch {
             val rules = getRulesSafe(gameId)
 
             combine(
                 gameRepository.observeGame(gameId),
+                roundRepository.observeAllRound(gameId),
                 roundRepository.observeRoundMeta(roundId),
                 gamerRepository.observeRoundGamers(roundId),
-            ) { game, roundMeta, gamers ->
-                Triple(game, roundMeta?.name.orEmpty(), gamers)
+            ) { game, allRounds, roundMeta, gamers ->
+                val orderedRounds = allRounds.sortedBy { it.id }
+                val roundNumber = orderedRounds.indexOfFirst { it.id == roundId }
+                    .let { if (it >= 0) it + 1 else 0 }
+                DetailSnapshot(
+                    gameName = game.name,
+                    roundName = roundMeta?.name.orEmpty(),
+                    roundNumber = roundNumber,
+                    isNagari = roundMeta?.isNagari ?: false,
+                    nagariStreak = roundMeta?.nagariStreak ?: 0,
+                    gamers = gamers,
+                )
             }
-                .onEach { (game, roundName, gamers) ->
+                .onEach { snapshot ->
                     val trace = buildRoundTraceUseCase(gameId = gameId, roundId = roundId)
                     calculationAuditor.auditRound(
                         phase = AuditPhase.ROUND_DETAIL,
                         gameId = gameId,
                         roundId = roundId,
-                        gamers = gamers,
+                        gamers = snapshot.gamers,
                         rules = rules,
                         trace = trace,
                     )
                     _uiState.update {
                         it.copy(
-                            gameName = game.name,
-                            roundName = roundName,
-                            gamers = gamers,
+                            gameName = snapshot.gameName,
+                            roundName = snapshot.roundName,
+                            roundNumber = snapshot.roundNumber,
+                            isNagari = snapshot.isNagari,
+                            nagariStreak = snapshot.nagariStreak,
+                            gamers = snapshot.gamers,
                             roundTrace = trace
                         )
                     }
@@ -129,6 +152,9 @@ data class ResultUiState(
     val screenType: ScreenType = ScreenType.Calculate,
     val gameName: String = "",
     val roundName: String = "",
+    val roundNumber: Int = 0,
+    val isNagari: Boolean = false,
+    val nagariStreak: Int = 0,
     val gamers: List<Gamer> = emptyList(),
     val roundTrace: RoundTrace? = null,
 )

@@ -1,6 +1,7 @@
 package zero.friends.gostopcalculator.ui.board.score.winner
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,15 +11,21 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Divider
+import androidx.compose.material.Icon
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -34,9 +42,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import zero.friends.domain.model.Game
 import zero.friends.domain.model.Gamer
+import zero.friends.domain.usecase.calculate.calculateNagariMultiplier
 import zero.friends.domain.usecase.calculate.calculateShakeBombMultiplier
 import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.confirm_none
@@ -45,7 +55,13 @@ import zero.friends.gostopcalculator.shared.generated.resources.confirm_round_sp
 import zero.friends.gostopcalculator.shared.generated.resources.go
 import zero.friends.gostopcalculator.shared.generated.resources.ic_hero_trophy
 import zero.friends.gostopcalculator.shared.generated.resources.ic_menu_book
+import zero.friends.gostopcalculator.shared.generated.resources.ic_nagari_shuffle
 import zero.friends.gostopcalculator.shared.generated.resources.manual
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_entry_action
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_entry_subtitle_format
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_entry_title
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_label
+import zero.friends.gostopcalculator.shared.generated.resources.nagari_streak_chip_format
 import zero.friends.gostopcalculator.shared.generated.resources.next_step_2
 import zero.friends.gostopcalculator.shared.generated.resources.point
 import zero.friends.gostopcalculator.shared.generated.resources.result_chip_special_x2_format
@@ -62,6 +78,10 @@ import zero.friends.gostopcalculator.shared.generated.resources.winner_status_co
 import zero.friends.gostopcalculator.shared.generated.resources.winner_sub_highlight
 import zero.friends.gostopcalculator.shared.generated.resources.winner_sub_text
 import zero.friends.gostopcalculator.shared.generated.resources.winner_total_multiplier_format
+import zero.friends.gostopcalculator.ui.ads.GoStopAdPlacement
+import zero.friends.gostopcalculator.ui.ads.GoStopNativeAdSlotState
+import zero.friends.gostopcalculator.ui.ads.goStopNativeAdFooterItem
+import zero.friends.gostopcalculator.ui.ads.rememberGoStopNativeAdSlotState
 import zero.friends.gostopcalculator.ui.board.score.common.CompactNumericInputBox
 import zero.friends.gostopcalculator.ui.board.score.common.DashedGamerCard
 import zero.friends.gostopcalculator.ui.board.score.common.GamerListHeader
@@ -95,8 +115,15 @@ fun WinnerScreen(
     onUpdateWinnerGo: (Long, Long) -> Unit,
     onCycleWinnerShake: (Long) -> Unit,
     onCycleWinnerBomb: (Long) -> Unit,
-    onShowManual: () -> Unit
+    onShowManual: () -> Unit,
+    activeNagariStreak: Int = 0,
+    onClickNagari: () -> Unit = {},
+    nagariStripText: String? = null,
 ) {
+    val adSlotState = rememberGoStopNativeAdSlotState(GoStopAdPlacement.WINNER_LIST_FOOTER)
+    val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val showFooterAd = adSlotState.isLoaded && !isImeVisible
+
     ScorePhaseLayout(
         gameTitle = game.name,
         mainText = stringResource(Res.string.winner_main_text),
@@ -107,17 +134,22 @@ fun WinnerScreen(
         buttonEnabled = isNextEnabled,
         onBack = onBack,
         onExit = onExit,
-        onButtonClick = onNext
+        onButtonClick = onNext,
+        nagariStripText = nagariStripText,
     ) {
         WinnerGamerList(
             gamers = gamers,
             seller = seller,
+            activeNagariStreak = activeNagariStreak,
+            adSlotState = adSlotState,
+            showFooterAd = showFooterAd,
             onAdjustWinnerPoint = onAdjustWinnerPoint,
             onUpdateWinnerPoint = onUpdateWinnerPoint,
             onUpdateWinnerGo = onUpdateWinnerGo,
             onCycleWinnerShake = onCycleWinnerShake,
             onCycleWinnerBomb = onCycleWinnerBomb,
-            onShowManual = onShowManual
+            onShowManual = onShowManual,
+            onClickNagari = onClickNagari,
         )
     }
 }
@@ -126,108 +158,126 @@ fun WinnerScreen(
 private fun WinnerGamerList(
     gamers: List<Gamer>,
     seller: Gamer?,
+    activeNagariStreak: Int,
+    adSlotState: GoStopNativeAdSlotState,
+    showFooterAd: Boolean,
     onAdjustWinnerPoint: (Long, Long) -> Unit,
     onUpdateWinnerPoint: (Long, Long) -> Unit,
     onUpdateWinnerGo: (Long, Long) -> Unit,
     onCycleWinnerShake: (Long) -> Unit,
     onCycleWinnerBomb: (Long) -> Unit,
-    onShowManual: () -> Unit
+    onShowManual: () -> Unit,
+    onClickNagari: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        GamerListHeader(
-            buttonText = stringResource(Res.string.manual),
-            onButtonClick = onShowManual,
-            playerCount = gamers.size,
-            buttonIcon = Res.drawable.ic_menu_book
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-
-        LazyColumn(
-            contentPadding = PaddingValues(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            itemsIndexed(
-                items = gamers,
-                key = { _, item -> item.id }
-            ) { index, gamer ->
-                if (gamer.id == seller?.id) {
-                    DashedGamerCard {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item(key = "winner_nagari_entry", contentType = "nagari_entry") {
+            NagariEntryCard(
+                nextMultiplier = calculateNagariMultiplier(activeNagariStreak + 1),
+                onClick = onClickNagari,
+            )
+        }
+        item(key = "winner_list_header", contentType = "list_header") {
+            Spacer(modifier = Modifier.height(2.dp))
+            GamerListHeader(
+                buttonText = stringResource(Res.string.manual),
+                onButtonClick = onShowManual,
+                playerCount = gamers.size,
+                buttonIcon = Res.drawable.ic_menu_book,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+        }
+        itemsIndexed(
+            items = gamers,
+            key = { _, item -> item.id },
+            contentType = { _, gamer -> if (gamer.id == seller?.id) "seller_gamer" else "winner_gamer" },
+        ) { index, gamer ->
+            if (gamer.id == seller?.id) {
+                DashedGamerCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .weight(1f)
+                                .padding(end = 8.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 8.dp)
-                            ) {
-                                PlayerIndexBadge(
-                                    index = index,
-                                    containerColor = ScoreBorderNeutral,
-                                    textColor = ScoreSubtleGray,
-                                    size = 28.dp
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Text(
-                                            text = seller.name,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = ScoreSubtleGray,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        StatusPillBadge(
-                                            text = seller.sellerOption?.localizedName().orEmpty(),
-                                            backgroundColor = ScoreDisabledBadgeBg,
-                                            textColor = ScoreSubtleGray,
-                                            fontSize = 10.sp,
-                                            horizontalPadding = 6.dp,
-                                            verticalPadding = 2.dp
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
+                            PlayerIndexBadge(
+                                index = index,
+                                containerColor = ScoreBorderNeutral,
+                                textColor = ScoreSubtleGray,
+                                size = 28.dp
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
                                     Text(
-                                        text = stringResource(Res.string.selling_status_resting),
-                                        fontSize = 11.5.sp,
+                                        text = seller.name,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = ScoreSubtleGray,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    StatusPillBadge(
+                                        text = seller.sellerOption?.localizedName().orEmpty(),
+                                        backgroundColor = ScoreDisabledBadgeBg,
+                                        textColor = ScoreSubtleGray,
+                                        fontSize = 10.sp,
+                                        horizontalPadding = 6.dp,
+                                        verticalPadding = 2.dp
                                     )
                                 }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(Res.string.selling_status_resting),
+                                    fontSize = 11.5.sp,
+                                    color = ScoreSubtleGray,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
-                            StatusPillBadge(
-                                text = stringResource(Res.string.selling_cards_sold_format, seller.score),
-                                backgroundColor = ScoreDisabledBadgeBg,
-                                textColor = ScoreMutedText,
-                                fontSize = 11.5.sp,
-                                horizontalPadding = 10.dp,
-                                verticalPadding = 6.dp
-                            )
                         }
+                        StatusPillBadge(
+                            text = stringResource(Res.string.selling_cards_sold_format, seller.score),
+                            backgroundColor = ScoreDisabledBadgeBg,
+                            textColor = ScoreMutedText,
+                            fontSize = 11.5.sp,
+                            horizontalPadding = 10.dp,
+                            verticalPadding = 6.dp
+                        )
                     }
-                } else {
-                    WinnerGamerItem(
-                        index = index,
-                        gamer = gamer,
-                        onAdjustWinnerPoint = onAdjustWinnerPoint,
-                        onUpdateWinnerPoint = onUpdateWinnerPoint,
-                        onUpdateWinnerGo = onUpdateWinnerGo,
-                        onCycleWinnerShake = onCycleWinnerShake,
-                        onCycleWinnerBomb = onCycleWinnerBomb,
-                    )
                 }
+            } else {
+                WinnerGamerItem(
+                    index = index,
+                    gamer = gamer,
+                    onAdjustWinnerPoint = onAdjustWinnerPoint,
+                    onUpdateWinnerPoint = onUpdateWinnerPoint,
+                    onUpdateWinnerGo = onUpdateWinnerGo,
+                    onCycleWinnerShake = onCycleWinnerShake,
+                    onCycleWinnerBomb = onCycleWinnerBomb,
+                )
             }
         }
+
+        goStopNativeAdFooterItem(
+            key = "winner_native_ad",
+            state = adSlotState,
+            visible = showFooterAd,
+        )
     }
 }
 
@@ -336,7 +386,8 @@ private fun WinnerGamerItem(
             if (isWinner) {
                 val shakeCount = gamer.shakeCount
                 val bombCount = gamer.bombCount
-                val totalSpecialMult = calculateShakeBombMultiplier(shakeCount, bombCount)
+                val nagariCount = gamer.nagariCount
+                val totalSpecialMult = calculateShakeBombMultiplier(shakeCount, bombCount, nagariCount)
 
                 Divider(color = Color(0xFFF1F3F5), thickness = 1.dp)
                 Column(
@@ -361,7 +412,7 @@ private fun WinnerGamerItem(
                                 .weight(1f)
                                 .padding(end = 8.dp)
                         )
-                        if (shakeCount > 0 || bombCount > 0) {
+                        if (shakeCount > 0 || bombCount > 0 || nagariCount > 0) {
                             StatusPillBadge(
                                 text = stringResource(Res.string.winner_total_multiplier_format, totalSpecialMult),
                                 backgroundColor = ScorePrimaryRed,
@@ -377,6 +428,9 @@ private fun WinnerGamerItem(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        if (nagariCount > 0) {
+                            NagariMultiplierChip(nagariCount = nagariCount)
+                        }
                         SpecialMultiplierChip(
                             name = stringResource(Res.string.rule_shake),
                             count = shakeCount,
@@ -441,6 +495,117 @@ private fun SpecialMultiplierChip(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (isActive) ScorePrimaryRed else ScoreMutedText,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NagariEntryCard(
+    nextMultiplier: Int,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("winner_nagari_entry_card")
+            .clip(shape)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = shape,
+        color = Color(0xFFFFF8F8),
+        border = BorderStroke(1.dp, ScoreSoftPinkBorder),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(ScoreSoftPinkBg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_nagari_shuffle),
+                    contentDescription = null,
+                    tint = ScorePrimaryRed,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.nagari_entry_title),
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ScoreTextDark,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(Res.string.nagari_entry_subtitle_format, nextMultiplier),
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    color = ScoreMutedText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(100.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, ScoreSoftPinkBorder),
+            ) {
+                Text(
+                    text = stringResource(Res.string.nagari_entry_action),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ScorePrimaryRed,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NagariMultiplierChip(nagariCount: Int) {
+    val mult = calculateNagariMultiplier(nagariCount)
+    val label = if (nagariCount == 1) {
+        stringResource(Res.string.result_chip_special_x2_format, stringResource(Res.string.nagari_label))
+    } else {
+        stringResource(Res.string.nagari_streak_chip_format, nagariCount, mult)
+    }
+    val shape = RoundedCornerShape(100.dp)
+    Surface(
+        modifier = Modifier
+            .testTag("winner_nagari_chip")
+            .heightIn(min = 44.dp),
+        shape = shape,
+        color = ScoreSoftPinkBg,
+        border = BorderStroke(1.dp, ScoreSoftPinkBorder),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = ScorePrimaryRed,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,

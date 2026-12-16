@@ -7,12 +7,12 @@ import android.os.Bundle
 import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import com.google.android.gms.ads.AdError
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.FullScreenContentCallback
-import com.google.android.gms.ads.LoadAdError
-import com.google.android.gms.ads.interstitial.InterstitialAd
-import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
+import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.tatarka.inject.annotations.Inject
+import zero.friends.gostopcalculator.ads.MobileAdsSdkInitializer
 import zero.friends.gostopcalculator.util.log
 import java.lang.ref.WeakReference
 import kotlin.coroutines.cancellation.CancellationException
@@ -72,6 +73,10 @@ internal fun isCooldownWindowActive(
     cooldownMillis: Long,
 ): Boolean = lastMarkedElapsedMs > 0L && (nowElapsedMs - lastMarkedElapsedMs) in 0L until cooldownMillis
 
+internal fun shouldReportAdLoadException(errorCode: LoadAdError.ErrorCode): Boolean =
+    errorCode != LoadAdError.ErrorCode.NETWORK_ERROR &&
+        errorCode != LoadAdError.ErrorCode.NO_FILL
+
 @Inject
 class GoogleAdmob(
     private val context: Context,
@@ -87,10 +92,13 @@ class GoogleAdmob(
     private var retryCount = 0
     private val maxRetryCount = 3
 
+    @Volatile
     private var interstitialAd: InterstitialAd? = null
     private var activeShowingAd: InterstitialAd? = null
     private var isConnect = false
     private var isLoading = false
+
+    @Volatile
     private var isShowingAd = false
     private var activeShowSessionId: Long = 0L
     private var didShowFullScreen = false
@@ -113,15 +121,17 @@ class GoogleAdmob(
     init {
         isConnect = netWorkChecker.isCurrentlyConnected()
 
-        netWorkChecker { connected ->
-            isConnect = connected
-            if (connected) {
-                retryCount = 0
-                if (interstitialAd == null) {
-                    reload()
+        scope.launch {
+            netWorkChecker.isConnected.collect { connected ->
+                isConnect = connected
+                if (connected) {
+                    retryCount = 0
+                    if (interstitialAd == null) {
+                        reload()
+                    }
+                } else {
+                    cancelRetry()
                 }
-            } else {
-                cancelRetry()
             }
         }
 
@@ -200,6 +210,8 @@ class GoogleAdmob(
 
     fun isNetworkConnected(): Boolean = netWorkChecker.isCurrentlyConnected()
 
+    fun isShowingAdNow(): Boolean = isShowingAd
+
     private fun cancelRetry() {
         retryJob?.cancel()
         retryJob = null
@@ -212,63 +224,67 @@ class GoogleAdmob(
     }
 
     fun reload() {
-        val connected = netWorkChecker.isCurrentlyConnected()
-        isConnect = connected
-        if (isLoading || interstitialAd != null || !connected) return
-        isLoading = true
+        scope.launch {
+            val connected = netWorkChecker.isCurrentlyConnected()
+            isConnect = connected
+            if (isLoading || interstitialAd != null || !connected) return@launch
+            if (!MobileAdsSdkInitializer.isInitialized.value) {
+                MobileAdsSdkInitializer.ensureInitialized(context) {
+                    reload()
+                }
+                return@launch
+            }
+            isLoading = true
 
-        val adUnitId = if (BuildConfig.DEBUG) {
-            "ca-app-pub-3940256099942544/1033173712"
-        } else {
-            BuildConfig.AD_UNIT_ID
-        }
+            val adUnitId = BuildConfig.AD_UNIT_ID
 
-        try {
-            InterstitialAd.load(
-                context,
-                adUnitId,
-                AdRequest.Builder().build(),
-                object : InterstitialAdLoadCallback() {
-                    override fun onAdFailedToLoad(adError: LoadAdError) {
-                        isLoading = false
-                        interstitialAd = null
-                        log.e("onAdFailedToLoad: code=${adError.code}, message=${adError.message}")
-                        if (adError.code != AdRequest.ERROR_CODE_NETWORK_ERROR &&
-                            adError.code != AdRequest.ERROR_CODE_NO_FILL
-                        ) {
-                            recordAdExceptionSafely(
-                                "AD_UNIT_ID = $adUnitId / code : ${adError.code} / ${adError.message}"
-                            )
-                        }
+            try {
+                InterstitialAd.load(
+                    AdRequest.Builder(adUnitId).build(),
+                    object : AdLoadCallback<InterstitialAd> {
+                        override fun onAdFailedToLoad(adError: LoadAdError) {
+                            scope.launch {
+                                isLoading = false
+                                interstitialAd = null
+                                log.e("onAdFailedToLoad: code=${adError.code}, message=${adError.message}")
+                                if (shouldReportAdLoadException(adError.code)) {
+                                    recordAdExceptionSafely(
+                                        "AD_UNIT_ID = $adUnitId / code : ${adError.code} / ${adError.message}"
+                                    )
+                                }
 
-                        cancelRetry()
-                        if (retryCount < maxRetryCount && netWorkChecker.isCurrentlyConnected()) {
-                            retryCount++
-                            retryJob = scope.launch {
-                                delay(5000L)
-                                if (netWorkChecker.isCurrentlyConnected() && interstitialAd == null) {
-                                    reload()
+                                cancelRetry()
+                                if (retryCount < maxRetryCount && netWorkChecker.isCurrentlyConnected()) {
+                                    retryCount++
+                                    retryJob = scope.launch {
+                                        delay(5000L)
+                                        if (netWorkChecker.isCurrentlyConnected() && interstitialAd == null) {
+                                            reload()
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    override fun onAdLoaded(ad: InterstitialAd) {
-                        isLoading = false
-                        retryCount = 0
-                        cancelRetry()
-                        interstitialAd = ad
-                        log.d("onAdLoaded Success")
+                        override fun onAdLoaded(ad: InterstitialAd) {
+                            scope.launch {
+                                isLoading = false
+                                retryCount = 0
+                                cancelRetry()
+                                interstitialAd = ad
+                                log.d("onAdLoaded Success")
+                            }
+                        }
                     }
-                }
-            )
-        } catch (e: CancellationException) {
-            isLoading = false
-            throw e
-        } catch (e: Exception) {
-            isLoading = false
-            log.e("Exception while requesting interstitial ad load: ${e.message}")
-            recordAdExceptionSafely("Exception while requesting interstitial ad load: ${e.message}", e)
+                )
+            } catch (e: CancellationException) {
+                isLoading = false
+                throw e
+            } catch (e: Exception) {
+                isLoading = false
+                log.e("Exception while requesting interstitial ad load: ${e.message}")
+                recordAdExceptionSafely("Exception while requesting interstitial ad load: ${e.message}", e)
+            }
         }
     }
 
@@ -284,7 +300,7 @@ class GoogleAdmob(
         showWatchdogJob = null
         resumeRecoveryJob?.cancel()
         resumeRecoveryJob = null
-        activeShowingAd?.fullScreenContentCallback = null
+        activeShowingAd?.adEventCallback = null
         activeShowingAd = null
         isShowingAd = false
         didShowFullScreen = false
@@ -369,44 +385,47 @@ class GoogleAdmob(
             showingActivityRef = WeakReference(activity)
             pendingAdCallback = adCallback
 
-            currentAd.fullScreenContentCallback = object : FullScreenContentCallback() {
+            currentAd.adEventCallback = object : InterstitialAdEventCallback {
                 override fun onAdShowedFullScreenContent() {
-                    super.onAdShowedFullScreenContent()
-                    if (!isShowingAd || sessionId != activeShowSessionId) return
-                    didShowFullScreen = true
-                    val host = showingActivityRef?.get()
-                    if (host != null && !isActivityForegroundEligible(host)) {
-                        adActivityPausedHost = true
+                    scope.launch {
+                        if (!isShowingAd || sessionId != activeShowSessionId) return@launch
+                        didShowFullScreen = true
+                        val host = showingActivityRef?.get()
+                        if (host != null && !isActivityForegroundEligible(host)) {
+                            adActivityPausedHost = true
+                        }
+                        showWatchdogJob?.cancel()
+                        showWatchdogJob = null
+                        log.d("onAdShowedFullScreenContent: Ad presented.")
                     }
-                    showWatchdogJob?.cancel()
-                    showWatchdogJob = null
-                    log.d("onAdShowedFullScreenContent: Ad presented.")
                 }
 
                 override fun onAdDismissedFullScreenContent() {
-                    super.onAdDismissedFullScreenContent()
-                    if (!isShowingAd || sessionId != activeShowSessionId) return
-                    log.d("onAdDismissedFullScreenContent: User closed ad.")
-                    markCooldownNow()
-                    completeShowingSession(
-                        sessionId = sessionId,
-                        result = AdCallback.OnSuccess,
-                        reloadAfter = true,
-                        invokeCallback = true,
-                    )
+                    scope.launch {
+                        if (!isShowingAd || sessionId != activeShowSessionId) return@launch
+                        log.d("onAdDismissedFullScreenContent: User closed ad.")
+                        markCooldownNow()
+                        completeShowingSession(
+                            sessionId = sessionId,
+                            result = AdCallback.OnSuccess,
+                            reloadAfter = true,
+                            invokeCallback = true,
+                        )
+                    }
                 }
 
-                override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                    super.onAdFailedToShowFullScreenContent(adError)
-                    if (!isShowingAd || sessionId != activeShowSessionId) return
-                    log.e("onAdFailedToShow: code=${adError.code}, message=${adError.message}")
-                    recordAdExceptionSafely("Failed to show ad: ${adError.message}")
-                    completeShowingSession(
-                        sessionId = sessionId,
-                        result = AdCallback.OnError,
-                        reloadAfter = true,
-                        invokeCallback = true,
-                    )
+                override fun onAdFailedToShowFullScreenContent(fullScreenContentError: FullScreenContentError) {
+                    scope.launch {
+                        if (!isShowingAd || sessionId != activeShowSessionId) return@launch
+                        log.e("onAdFailedToShow: code=${fullScreenContentError.code}, message=${fullScreenContentError.message}")
+                        recordAdExceptionSafely("Failed to show ad: ${fullScreenContentError.message}")
+                        completeShowingSession(
+                            sessionId = sessionId,
+                            result = AdCallback.OnError,
+                            reloadAfter = true,
+                            invokeCallback = true,
+                        )
+                    }
                 }
             }
             showWatchdogJob?.cancel()

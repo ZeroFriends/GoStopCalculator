@@ -63,12 +63,13 @@ class CalculateLoserScoreUseCase @Inject constructor(
         }
         val accounts = mutableMapOf<Long, Int>()
         
-        // 승자 점수 (고 + 흔들기·폭탄 규칙 반영)
+        // 승자 점수 (고 + 흔들기·폭탄·나가리 규칙 반영)
         val winnerScore = calculateWinnerScore(
             baseScore = winner.score,
             goCount = winner.go,
             shakeCount = winner.shakeCount,
             bombCount = winner.bombCount,
+            nagariCount = winner.nagariCount,
         )
         val loserCount = losers.size
         // 동일 라운드의 광팔기·뻑·첫따닥 가감 시 Int 오버플로우로 Zero-Sum이 깨지지 않도록

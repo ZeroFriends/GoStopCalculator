@@ -1,12 +1,9 @@
 <resources>
-    <string name="app_name">Tính tiền GoStop</string>
-    <string name="company_name">ZEROFRIENDS</string>
     <string name="today_game">Trận hôm nay 👊</string>
     <string name="guide">Hướng dẫn</string>
     <string name="start">Bắt đầu</string>
     <string name="history">LỊCH SỬ</string>
     <string name="progress">Tiến độ 🤝</string>
-    <string name="onodofu">Ono no Tofu</string>
     <string name="empty_game">Chưa có trận nào được thêm.</string>
     <string name="info_new_game_start">Nhấn nút Bắt đầu ở trên để tạo trận mới.</string>
     <string name="game_setting_title">Thiết lập trận (%1$d/2)</string>
@@ -21,8 +18,6 @@
     <string name="edit">Sửa</string>
     <string name="edit_name">Đổi tên</string>
     <string name="created_at">Ngày tạo</string>
-    <string name="playing">Đang chơi</string>
-    <string name="playing_game">Trận đang chơi</string>
     <string name="income_history">Thu nhập 👏</string>
     <string name="calculate_history">Quyết toán ></string>
     <string name="calculate_history_text">Quyết toán</string>
@@ -30,7 +25,6 @@
     <string name="start_game">Bắt đầu ván</string>
     <string name="empty_game_log">Chưa có ván nào được chơi.</string>
     <string name="info_game_start">Nhấn nút Bắt đầu ván bên dưới để tiếp tục.</string>
-    <string name="detail">Chi tiết ></string>
     <string name="detail_text">Chi tiết</string>
     <string name="round">Ván</string>
 
@@ -42,7 +36,6 @@
     <string name="price_setting">Cài đặt tiền</string>
     <string name="help">Trợ giúp</string>
     <string name="won">won</string>
-    <string name="rule_name">Tên luật</string>
     <string name="rule_title">Luật chơi 💡</string>
     <string name="rule_title_text">Luật chơi</string>
     <string name="rule_subtitle">Mức tiền áp dụng trong ván đấu.\nHãy chơi vui vẻ và hợp lý nhé :)</string>
@@ -50,24 +43,15 @@
     <string name="delete">Xóa</string>
     <string name="cancel">Hủy</string>
     <string name="fail_over_gamer">Không thể chơi quá 4 người cùng lúc.</string>
-    <string name="sell_shine">Bán bài Gwang</string>
-    <string name="sell_shine_description">Khi chơi 4 người, 1 người phải bán bài Gwang để nghỉ. Hãy chọn người bán Gwang.</string>
     <string name="page">lá</string>
     <string name="point">điểm</string>
     <string name="go">Go</string>
     <string name="save">Lưu</string>
-    <string name="end_game">Kết thúc</string>
-    <string name="sum_score">Tổng tiền tích lũy 👍</string>
-    <string name="congratulation">Chơi hay lắm!</string>
-    <string name="end_description">Nhấn nút Lưu bên dưới để sang ván tiếp theo.</string>
     <string name="over_score_alert">Không thể vượt quá %1$s won.</string>
     <string name="over_point_alert">Điểm tối đa trong GoStop là %1$s điểm.</string>
-    <string name="over_page_alert">Không thể vượt quá %1$d lá.</string>
     <string name="three_fuck_title">Có Tam Liên Ppeok!</string>
     <string name="three_fuck_text">Xác nhận thắng cho người chơi đạt Tam Liên Ppeok?</string>
-    <string name="over_game_name_alert">Không được vượt quá 16 ký tự.</string>
     <string name="over_player_name_alert">Không được vượt quá 12 ký tự.</string>
-    <string name="error_msg_phase_not_exist">Giai đoạn không tồn tại.</string>
     <string name="rule_help_title">Hướng dẫn mức tiền</string>
     <string name="rule_help_subtitle">Xem cách tính từng mục trước khi bắt đầu ván</string>
     <string name="rule_help_badge_required">Bắt buộc</string>
@@ -85,11 +69,8 @@
     <string name="rule_help_ddadak_note">* Khác với Ppeok, Ddadak liên tiếp không có thưởng thêm.</string>
     <string name="rule_help_selling_desc">Ở bàn 4 người, 1 người nghỉ bán lá Gwang hoặc Pi Đôi theo giá mỗi lá</string>
     <string name="rule_help_manual_shortcut">Xem toàn bộ hướng dẫn GoStop →</string>
-    <string name="dialog_text_complete">Tính tiền quyết toán cho ván này?</string>
     <string name="manual_title">Cách tính điểm</string>
     <string name="manual">Hướng dẫn GoStop</string>
-    <string name="ad_error">Không thể tải quảng cáo.</string>
-    <string name="msg_network">Vui lòng kết nối mạng để tiếp tục.</string>
     <string name="player_format">Người chơi %1$d</string>
     <string name="share">Chia sẻ</string>
     <string name="back">Quay lại</string>
@@ -105,12 +86,10 @@
     <string name="next_step_1">Tiếp (1/3)</string>
     <string name="next_step_2">Tiếp (2/3)</string>
     <string name="next_step_3">Tiếp (3/3)</string>
-    <string name="calculation_result_title">Kết quả tính</string>
 
     <!-- Chuỗi bổ sung -->
     <string name="confirm">Xác nhận</string>
     <string name="close">Đóng</string>
-    <string name="guide_title">Hướng dẫn Tính tiền GoStop</string>
     <string name="empty_playing_game">Không có trận nào đang chơi.</string>
     <string name="start_new_game_prompt">Hãy bắt đầu một trận mới!</string>
     <string name="max_player_alert">Chỉ chọn tối đa 10 người chơi.</string>
@@ -134,8 +113,6 @@
     <string name="rule_script_essential">Mục bắt buộc.</string>
     <string name="rule_script_sell_four_players">Chỉ áp dụng khi chơi 4 người.</string>
     <string name="trace_base_score">Điểm cơ bản</string>
-    <string name="settlement_receive_format">Nhận %2$s từ %1$s</string>
-    <string name="settlement_pay_format">Trả %2$s cho %1$s</string>
     <string name="person_unit">người</string>
     <string name="bak_unit">bak</string>
     <string name="base_label">Cơ bản</string>
@@ -451,4 +428,42 @@
     <string name="network_gate_continue_countdown">Xem ngoại tuyến (%1$d giây)</string>
     <string name="network_gate_continue_button">Xem ngoại tuyến</string>
     <string name="prepare_create_round_error">Không thể tạo ván mới. Vui lòng thử lại.</string>
+    <string name="force_update_badge">Cập nhật bắt buộc</string>
+    <string name="force_update_title">Đã có phiên bản mới</string>
+    <string name="force_update_description">Vui lòng cập nhật lên phiên bản mới nhất trên cửa hàng để tính điểm ổn định và chính xác.</string>
+    <string name="force_update_button">Cập nhật ngay</string>
+    <string name="nagari_label">Hòa (Nagari)</string>
+    <string name="nagari_streak_label_format">Hòa %1$d ván liên tiếp</string>
+    <string name="nagari_streak_chip_format">Hòa (%1$d) ×%2$d</string>
+    <string name="nagari_board_strip_single">Đang hòa · Ván sau chờ ×%1$d</string>
+    <string name="nagari_board_strip_streak_format">Hòa %1$d ván liên tiếp · Ván sau chờ ×%2$d</string>
+    <string name="nagari_board_strip_more_cd">Quản lý hệ số hòa</string>
+    <string name="nagari_card_no_settlement">Không giao dịch</string>
+    <string name="nagari_card_next_mult_format">Ván sau ×%1$d</string>
+    <string name="nagari_card_mult_cleared">Đã hủy hệ số</string>
+    <string name="nagari_sheet_eyebrow">Quản lý hệ số hòa</string>
+    <string name="nagari_sheet_title_single">Đang hòa · Ván sau ×%1$d</string>
+    <string name="nagari_sheet_title_streak_format">Hòa %1$d ván liên tiếp · Ván sau ×%2$d</string>
+    <string name="nagari_sheet_description">Hủy hệ số vẫn giữ nguyên tiền bán Gwang và Ppeok đã tính ở ván trước.</string>
+    <string name="nagari_sheet_reset_action">Hủy hệ số hòa</string>
+    <string name="nagari_sheet_reset_badge">Giữ Gwang/Ppeok · Đặt lại ×1</string>
+    <string name="nagari_prepare_strip_single">Ván trước hòa · Tự động chọn người chơi trước</string>
+    <string name="nagari_prepare_strip_streak_format">Hòa %1$d ván liên tiếp · Tự động chọn người chơi trước</string>
+    <string name="nagari_score_strip_single">Ván trước hòa · Đang áp dụng ×%1$d</string>
+    <string name="nagari_score_strip_streak_format">Hòa %1$d ván liên tiếp · Đang áp dụng ×%2$d</string>
+    <string name="nagari_entry_title">Không có người thắng? (Hòa)</string>
+    <string name="nagari_entry_subtitle_format">Chỉ tính Gwang/Ppeok và nhân ×%1$d ván sau</string>
+    <string name="nagari_entry_action">Xử lý hòa ›</string>
+    <string name="nagari_confirm_title">Xác nhận ván này hòa?</string>
+    <string name="nagari_confirm_subtitle">Chỉ tính tiền bán Gwang và Ppeok phát sinh, không có điểm thắng.</string>
+    <string name="nagari_confirm_no_winner">Không có người thắng (Hòa)</string>
+    <string name="nagari_confirm_next_mult_header_format">Ván sau ×%1$d</string>
+    <string name="nagari_confirm_next_mult_label">Hệ số ván sau</string>
+    <string name="nagari_confirm_next_mult_single_format">Hòa (×%1$d)</string>
+    <string name="nagari_confirm_next_mult_streak_format">Hòa %1$d ván liên tiếp (×%2$d)</string>
+    <string name="nagari_confirm_footer_note">Sau khi lưu, bạn có thể hủy hệ số tại thanh trên cùng (⋮),\nhoặc xóa ván tại thẻ ván chơi (⋮).</string>
+    <string name="nagari_confirm_submit">Xác nhận hòa</string>
+    <string name="nagari_result_banner_single_format">Không có người thắng · Ván sau chờ ×%1$d</string>
+    <string name="nagari_result_banner_streak_format">Không có người thắng · Ván sau chờ ×%1$d (%2$d liên tiếp)</string>
+    <string name="nagari_result_banner_cleared">Không có người thắng · Đã hủy hệ số ván sau</string>
 </resources>

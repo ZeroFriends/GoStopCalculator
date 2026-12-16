@@ -12,5 +12,6 @@ interface RoundRepository {
     suspend fun getRound(roundId: Long): Round?
     fun observeRoundMeta(roundId: Long): Flow<Round?>
     suspend fun updateRoundName(roundId: Long, name: String)
+    suspend fun updateRoundNagari(roundId: Long, isNagari: Boolean, nagariStreak: Int)
 
 }

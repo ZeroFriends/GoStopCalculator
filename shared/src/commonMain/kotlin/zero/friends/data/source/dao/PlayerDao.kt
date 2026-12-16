@@ -7,13 +7,13 @@ import zero.friends.data.entity.PlayerEntity
 
 @Dao
 interface PlayerDao : BaseDao<PlayerEntity> {
-    @Query("SELECT * FROM PlayerEntity WHERE :gameId == gameId")
+    @Query("SELECT * FROM PlayerEntity WHERE :gameId == gameId ORDER BY id ASC")
     fun observePlayer(gameId: Long): Flow<List<PlayerEntity>>
 
     @Query("DELETE FROM PlayerEntity WHERE :name == name and :gameId == gameId")
     suspend fun deletePlayer(gameId: Long, name: String)
 
-    @Query("SELECT * FROM PlayerEntity WHERE :gameId == gameId")
+    @Query("SELECT * FROM PlayerEntity WHERE :gameId == gameId ORDER BY id ASC")
     suspend fun getPlayers(gameId: Long): List<PlayerEntity>
 
     @Query("SELECT * FROM PlayerEntity")

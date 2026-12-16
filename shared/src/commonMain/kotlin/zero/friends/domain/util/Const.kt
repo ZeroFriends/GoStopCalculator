@@ -4,13 +4,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 object Const {
-    const val GameId = "gameId"
-    const val GameName = "game_name"
-    const val Players = "players"
-
-    const val RoundId = "roundId"
-    const val FuckEnding = "fuckEnding"
-
     @Serializable
     enum class Rule(val displayName: String) {
         @SerialName("승자")

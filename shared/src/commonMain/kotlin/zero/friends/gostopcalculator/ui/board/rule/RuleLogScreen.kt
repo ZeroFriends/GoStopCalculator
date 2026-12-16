@@ -4,8 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Scaffold
 import androidx.compose.material.ScaffoldState
 import androidx.compose.material.Text
@@ -29,6 +32,9 @@ import zero.friends.gostopcalculator.navigation.LocalNativeTopBarHeight
 import zero.friends.gostopcalculator.navigation.LocalUseNativeNavigation
 import zero.friends.gostopcalculator.theme.Nero
 import zero.friends.gostopcalculator.theme.OrangeyRed
+import zero.friends.gostopcalculator.ui.ads.GoStopAdPlacement
+import zero.friends.gostopcalculator.ui.ads.GoStopNativeAdBottomDock
+import zero.friends.gostopcalculator.ui.ads.rememberGoStopNativeAdSlotState
 import zero.friends.gostopcalculator.ui.common.CenterTextTopBar
 import zero.friends.gostopcalculator.ui.common.ContentsCard
 import zero.friends.gostopcalculator.ui.common.GridItems
@@ -63,17 +69,25 @@ private fun RuleLogScreen(
     onBack: () -> Unit = {}
 ) {
     val topBarPadding = if (LocalUseNativeNavigation.current) LocalNativeTopBarHeight.current else 0.dp
+    val adSlotState = rememberGoStopNativeAdSlotState(GoStopAdPlacement.RULE_LOG_BOTTOM_DOCK)
 
     Scaffold(
         scaffoldState = scaffoldState,
         topBar = { CenterTextTopBar(text = uiState.game.name, isRed = false, onBack = onBack) },
+        bottomBar = {
+            if (adSlotState.isLoaded) {
+                GoStopNativeAdBottomDock(state = adSlotState)
+            }
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
+                .fillMaxSize()
                 .padding(innerPadding)
                 .padding(top = topBarPadding)
-                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp)
         ) {
             TitleText(
                 modifier = Modifier.padding(top = 34.dp, start = 18.dp),
@@ -88,6 +102,9 @@ private fun RuleLogScreen(
                 ) { index, rule ->
                     RuleLogItem(index = index, rule = rule)
                 }
+            }
+            if (!adSlotState.isLoaded) {
+                Spacer(modifier = Modifier.navigationBarsPadding())
             }
         }
     }

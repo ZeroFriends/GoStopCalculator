@@ -22,8 +22,6 @@ import zero.friends.gostopcalculator.util.TimeUtil
 import zero.friends.gostopcalculator.util.separateComma
 
 data class RuleUiState(
-    val currentTime: String = TimeUtil.getCurrentTime(),
-    val ruleName: String = "",
     val rules: List<Rule> = emptyList(),
     val enableComplete: Boolean = false,
 )

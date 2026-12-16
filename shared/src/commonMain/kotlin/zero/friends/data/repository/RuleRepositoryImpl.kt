@@ -2,18 +2,30 @@ package zero.friends.data.repository
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.ExperimentalResourceApi
-import zero.friends.domain.util.Inject
 import zero.friends.data.entity.RuleEntity
 import zero.friends.data.entity.RuleEntity.Companion.toRule
 import zero.friends.data.source.dao.RuleDao
-import zero.friends.data.source.parseAsset
-import zero.friends.data.source.safeJson
 import zero.friends.domain.model.Rule
 import zero.friends.domain.repository.RuleRepository
+import zero.friends.domain.util.Const
+import zero.friends.domain.util.Inject
 import zero.friends.gostopcalculator.shared.generated.resources.Res
+
+private val ruleJson = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+    coerceInputValues = true
+}
+
+internal fun defaultRulesFallback(): List<Rule> = listOf(
+    Rule(name = Const.Rule.Score, isEssential = true, script = "필수 항목입니다."),
+    Rule(name = Const.Rule.Fuck, isEssential = false, script = ""),
+    Rule(name = Const.Rule.FirstDdadak, isEssential = false, script = ""),
+    Rule(name = Const.Rule.Sell, isEssential = false, script = "4인 플레이 시에만 적용됩니다."),
+)
 
 class RuleRepositoryImpl @Inject constructor(
     private val ruleDao: RuleDao,
@@ -22,13 +34,11 @@ class RuleRepositoryImpl @Inject constructor(
     override suspend fun getDefaultRule(): List<Rule> = withContext(Dispatchers.Default) {
         try {
             val raw = Res.readBytes("files/rule.json").decodeToString()
-            safeJson.decodeFromString<List<Rule>>(raw)
+            ruleJson.decodeFromString<List<Rule>>(raw).ifEmpty { defaultRulesFallback() }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
-            runCatching {
-                parseAsset<List<Rule>>("rule.json")
-            }.getOrDefault(emptyList())
+            defaultRulesFallback()
         }
     }
 
@@ -46,4 +56,3 @@ class RuleRepositoryImpl @Inject constructor(
         }
     }
 }
-

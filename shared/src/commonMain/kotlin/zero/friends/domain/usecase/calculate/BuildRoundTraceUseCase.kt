@@ -130,6 +130,7 @@ class BuildRoundTraceUseCase @Inject constructor(
         val baseGo = declaredWinner?.go ?: 0
         val baseShake = declaredWinner?.shakeCount?.coerceAtLeast(0) ?: 0
         val baseBomb = declaredWinner?.bombCount?.coerceAtLeast(0) ?: 0
+        val baseNagari = declaredWinner?.nagariCount?.coerceAtLeast(0) ?: 0
 
         val allTerms = gamers.mapNotNull { gamer ->
             val isWinner = winner?.id == gamer.id
@@ -202,6 +203,7 @@ class BuildRoundTraceUseCase @Inject constructor(
                 coveredLosers = coveredLoserDetails,
                 shakeCount = if (isSeller) 0 else baseShake,
                 bombCount = if (isSeller) 0 else baseBomb,
+                nagariCount = if (isSeller) 0 else baseNagari,
             )
 
             RoundTraceTerm(

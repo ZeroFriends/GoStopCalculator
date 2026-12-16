@@ -2,10 +2,12 @@ package zero.friends.gostopcalculator.ui.board.main
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import zero.friends.domain.model.Game
 import zero.friends.domain.model.Gamer
@@ -66,6 +68,16 @@ class BoardViewModelTest {
         override suspend fun updateRoundName(roundId: Long, name: String) {
             roundsFlow.value = roundsFlow.value.map { round ->
                 if (round.id == roundId) round.copy(name = name) else round
+            }
+        }
+
+        override suspend fun updateRoundNagari(roundId: Long, isNagari: Boolean, nagariStreak: Int) {
+            roundsFlow.value = roundsFlow.value.map { round ->
+                if (round.id == roundId) {
+                    round.copy(isNagari = isNagari, nagariStreak = nagariStreak)
+                } else {
+                    round
+                }
             }
         }
     }
@@ -131,4 +143,162 @@ class BoardViewModelTest {
         assertEquals(null, viewModel.getUiState().value.roundNames[10L])
         assertEquals("12345678901234567890", viewModel.getUiState().value.roundNames[11L])
     }
+
+    @Test
+    fun `playerResults preserves repository order and propagates playerId alongside rounds`() {
+        val gameId = 2L
+        val gameRepo = FakeGameRepository(Game(id = gameId, name = "순서 보드 테스트"))
+        val roundRepo = FakeRoundRepository(
+            listOf(
+                Round(id = 100L, gameId = gameId, name = "첫 판"),
+            )
+        )
+        val players = listOf(
+            Player(id = 11L, name = "플레이어 1", gameId = gameId),
+            Player(id = 22L, name = "플레이어 2", gameId = gameId),
+            Player(id = 33L, name = "플레이어 3", gameId = gameId),
+        )
+        val gamerRepo = MockGamerRepository().apply {
+            setAllGamers(
+                listOf(
+                    Gamer(id = 1L, roundId = 100L, playerId = 11L, name = "플레이어 1", gameId = gameId, account = 1400),
+                    Gamer(id = 2L, roundId = 100L, playerId = 33L, name = "플레이어 3", gameId = gameId, account = -1400),
+                )
+            )
+        }
+
+        val viewModel = BoardViewModel(
+            gameId = gameId,
+            gameRepository = gameRepo,
+            observePlayerResultsUseCase = ObservePlayerResultsUseCase(FakePlayerRepository(players), gamerRepo),
+            observeRoundListUseCase = ObserveRoundListUseCase(gamerRepo),
+            roundRepository = roundRepo,
+        )
+
+        val state = viewModel.getUiState().value
+        assertEquals(listOf(11L, 22L, 33L), state.playerResults.map { it.playerId })
+        assertEquals(listOf(1400, 0, -1400), state.playerResults.map { it.account })
+        assertEquals(listOf(11L, 33L), state.gameHistories[100L]?.map { it.playerId })
+        assertEquals("첫 판", state.roundNames[100L])
+        assertEquals(true, state.isHistoriesLoaded)
+    }
+
+    @Test
+    fun `isHistoriesLoaded stays false until initial upstream emissions arrive and becomes true even on empty rounds`() = runTest {
+        val gameId = 3L
+        val deferredRounds = MutableSharedFlow<List<Round>>(replay = 0)
+        val pendingRoundRepo = object : RoundRepository {
+            override fun observeAllRound(gameId: Long): Flow<List<Round>> = deferredRounds
+            override fun observeRound(roundId: Long): Flow<List<Gamer>> = MutableStateFlow(emptyList())
+            override suspend fun createNewRound(gameId: Long): Long = 1L
+            override suspend fun deleteRound(roundId: Long) = Unit
+            override suspend fun getRound(roundId: Long): Round? = null
+            override fun observeRoundMeta(roundId: Long): Flow<Round?> = MutableStateFlow(null)
+            override suspend fun updateRoundName(roundId: Long, name: String) = Unit
+            override suspend fun updateRoundNagari(roundId: Long, isNagari: Boolean, nagariStreak: Int) = Unit
+        }
+        val viewModel = BoardViewModel(
+            gameId = gameId,
+            gameRepository = FakeGameRepository(Game(id = gameId, name = "초기 로딩 테스트")),
+            observePlayerResultsUseCase = ObservePlayerResultsUseCase(
+                FakePlayerRepository(listOf(Player(id = 1L, name = "플레이어 1", gameId = gameId))),
+                MockGamerRepository(),
+            ),
+            observeRoundListUseCase = ObserveRoundListUseCase(MockGamerRepository()),
+            roundRepository = pendingRoundRepo,
+        )
+
+        // 첫 DB 스냅샷 도착 전에는 빈 화면(EmptyRoundCard)을 성급히 띄우지 않도록 false 유지
+        assertEquals(false, viewModel.getUiState().value.isHistoriesLoaded)
+
+        // 0건 방출(새 게임) 시에도 로드 완료 상태로 전환되어야 EmptyRoundCard가 정상 노출된다
+        deferredRounds.emit(emptyList())
+        assertEquals(true, viewModel.getUiState().value.isHistoriesLoaded)
+    }
+
+    @Test
+    fun `activeNagariStreak reflects latest completed Nagari round and clearActiveNagariMultiplier resets only streak`() =
+        runTest {
+            val gameId = 4L
+            val gameRepo = FakeGameRepository(Game(id = gameId, name = "나가리 보드 테스트"))
+            val roundRepo = FakeRoundRepository(
+                listOf(
+                    Round(id = 19L, gameId = gameId, isNagari = true, nagariStreak = 1),
+                    Round(id = 20L, gameId = gameId, isNagari = true, nagariStreak = 2),
+                )
+            )
+            val players = listOf(
+                Player(id = 1L, name = "플레이어 1", gameId = gameId),
+                Player(id = 2L, name = "플레이어 2", gameId = gameId),
+            )
+            val gamerRepo = MockGamerRepository().apply {
+                setAllGamers(
+                    listOf(
+                        Gamer(id = 1L, roundId = 19L, playerId = 1L, name = "플레이어 1", gameId = gameId),
+                        Gamer(id = 2L, roundId = 19L, playerId = 2L, name = "플레이어 2", gameId = gameId),
+                        Gamer(id = 3L, roundId = 20L, playerId = 1L, name = "플레이어 1", gameId = gameId, account = 500),
+                        Gamer(id = 4L, roundId = 20L, playerId = 2L, name = "플레이어 2", gameId = gameId, account = -500),
+                    )
+                )
+            }
+
+            val viewModel = BoardViewModel(
+                gameId = gameId,
+                gameRepository = gameRepo,
+                observePlayerResultsUseCase = ObservePlayerResultsUseCase(FakePlayerRepository(players), gamerRepo),
+                observeRoundListUseCase = ObserveRoundListUseCase(gamerRepo),
+                roundRepository = roundRepo,
+            )
+
+            assertEquals(2, viewModel.getUiState().value.activeNagariStreak)
+            assertEquals(2, viewModel.getUiState().value.roundsById[20L]?.nagariStreak)
+
+            viewModel.clearActiveNagariMultiplier()
+            assertEquals(0, viewModel.getUiState().value.activeNagariStreak)
+            assertEquals(0, viewModel.getUiState().value.roundsById[20L]?.nagariStreak)
+            assertEquals(true, viewModel.getUiState().value.roundsById[20L]?.isNagari)
+            // 기존 정산된 광값·뻑 금액(account)은 유지
+            assertEquals(listOf(500, -500), viewModel.getUiState().value.playerResults.map { it.account })
+        }
+
+    @Test
+    fun `deleteRound recalculates remaining Nagari round streaks and updates repository`() =
+        runTest {
+            val gameId = 5L
+            val gameRepo = FakeGameRepository(Game(id = gameId, name = "나가리 삭제 재계산 테스트"))
+            val roundRepo = FakeRoundRepository(
+                listOf(
+                    Round(id = 1L, gameId = gameId, isNagari = true, nagariStreak = 1),
+                    Round(id = 2L, gameId = gameId, isNagari = true, nagariStreak = 2),
+                )
+            )
+            val players = listOf(
+                Player(id = 1L, name = "플레이어 1", gameId = gameId),
+                Player(id = 2L, name = "플레이어 2", gameId = gameId),
+            )
+            val gamerRepo = MockGamerRepository().apply {
+                setAllGamers(
+                    listOf(
+                        Gamer(id = 1L, roundId = 1L, playerId = 1L, name = "플레이어 1", gameId = gameId),
+                        Gamer(id = 2L, roundId = 1L, playerId = 2L, name = "플레이어 2", gameId = gameId),
+                        Gamer(id = 3L, roundId = 2L, playerId = 1L, name = "플레이어 1", gameId = gameId),
+                        Gamer(id = 4L, roundId = 2L, playerId = 2L, name = "플레이어 2", gameId = gameId),
+                    )
+                )
+            }
+            val viewModel = BoardViewModel(
+                gameId = gameId,
+                gameRepository = gameRepo,
+                observePlayerResultsUseCase = ObservePlayerResultsUseCase(FakePlayerRepository(players), gamerRepo),
+                observeRoundListUseCase = ObserveRoundListUseCase(gamerRepo),
+                roundRepository = roundRepo,
+            )
+            assertEquals(2, viewModel.getUiState().value.activeNagariStreak)
+
+            // 1라운드 삭제 시 남은 2라운드는 1연속 나가리로 재계산되어야 함
+            viewModel.deleteRound(1L)
+            assertEquals(1, viewModel.getUiState().value.activeNagariStreak)
+            assertEquals(1, viewModel.getUiState().value.roundsById[2L]?.nagariStreak)
+            assertEquals(1, roundRepo.getRound(2L)?.nagariStreak)
+        }
 }

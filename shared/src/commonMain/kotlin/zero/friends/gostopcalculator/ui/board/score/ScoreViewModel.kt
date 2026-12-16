@@ -2,14 +2,18 @@ package zero.friends.gostopcalculator.ui.board.score
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -33,9 +37,11 @@ import zero.friends.domain.usecase.option.SellingUseCase
 import zero.friends.domain.usecase.option.ToggleLoserOptionUseCase
 import zero.friends.domain.usecase.option.ToggleScoreOptionUseCase
 import zero.friends.domain.usecase.option.UpdateWinnerUseCase
+import zero.friends.domain.usecase.round.resolveActiveNagariStreak
 import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.max_sell_count_alert
 import zero.friends.gostopcalculator.shared.generated.resources.over_point_alert
+import zero.friends.gostopcalculator.util.review.InAppReviewCoordinator
 import zero.friends.gostopcalculator.util.separateComma
 
 data class ScoreUiState(
@@ -44,7 +50,8 @@ data class ScoreUiState(
     val phase: Phase = Selling(false),
     val seller: Gamer? = null,
     val winner: Gamer? = null,
-    val threeFuckGamer: Gamer? = null
+    val threeFuckGamer: Gamer? = null,
+    val activeNagariStreak: Int = 0,
 )
 
 @Inject
@@ -57,6 +64,7 @@ class ScoreViewModel(
     private val sellingUseCase: SellingUseCase,
     private val roundRepository: RoundRepository,
     private val gamerRepository: GamerRepository,
+    private val inAppReviewCoordinator: InAppReviewCoordinator,
     @Assisted val gameId: Long,
     @Assisted val roundId: Long
 ) : ViewModel() {
@@ -76,18 +84,30 @@ class ScoreViewModel(
     )
     fun toast() = _toast.asSharedFlow()
 
+    private val _completeEvent = Channel<Unit>(Channel.BUFFERED)
+    fun completeEvent() = _completeEvent.receiveAsFlow()
+
     private val actionMutex = Mutex()
     private var isSettling = false
     private var isClosed = false
+    private var hasSettledNagariAccounts = false
 
     init {
         viewModelScope.launch {
             val gamers = gamerRepository.getRoundGamers(roundId)
+            val rounds = roundRepository.observeAllRound(gameId).firstOrNull().orEmpty()
+            val allGamers = gamerRepository.observeGamers(gameId).firstOrNull().orEmpty()
+            val pendingNagariStreak = resolveActiveNagariStreak(
+                rounds = rounds,
+                gamersByRoundId = allGamers.groupBy { it.roundId },
+                excludeRoundId = roundId,
+            )
             _uiState.update {
                 it.copy(
                     game = gameRepository.getGame(gameId),
                     playerResults = gamers,
                     phase = if (gamers.count() != 4) Scoring else Selling(false),
+                    activeNagariStreak = pendingNagariStreak,
                 )
             }
 
@@ -101,6 +121,7 @@ class ScoreViewModel(
                                     go = state.winner.go,
                                     shakeCount = state.winner.shakeCount,
                                     bombCount = state.winner.bombCount,
+                                    nagariCount = state.winner.nagariCount,
                                     winnerOption = WinnerOption.Winner,
                                     loserOption = emptyList(),
                                 )
@@ -109,6 +130,7 @@ class ScoreViewModel(
                                     go = 0,
                                     shakeCount = 0,
                                     bombCount = 0,
+                                    nagariCount = 0,
                                     sellerOption = SellerOption.Seller,
                                     scoreOption = emptyList(),
                                     winnerOption = null,
@@ -202,9 +224,9 @@ class ScoreViewModel(
                         playerResults = when (state.phase) {
                             is Scoring, is Winner -> state.playerResults.map {
                                 if (state.seller?.id == it.id) {
-                                    it.copy(score = state.seller.score, go = 0, shakeCount = 0, bombCount = 0)
+                                    it.copy(score = state.seller.score, go = 0, shakeCount = 0, bombCount = 0, nagariCount = 0)
                                 } else {
-                                    it.copy(score = 0, go = 0, shakeCount = 0, bombCount = 0, winnerOption = null)
+                                    it.copy(score = 0, go = 0, shakeCount = 0, bombCount = 0, nagariCount = 0, winnerOption = null)
                                 }
                             }
                             Loser -> state.playerResults.map {
@@ -214,9 +236,10 @@ class ScoreViewModel(
                                         go = state.winner.go,
                                         shakeCount = state.winner.shakeCount,
                                         bombCount = state.winner.bombCount,
+                                        nagariCount = state.winner.nagariCount,
                                     )
-                                    state.seller?.id -> it.copy(score = state.seller.score, go = 0, shakeCount = 0, bombCount = 0)
-                                    else -> it.copy(score = 0, go = 0, shakeCount = 0, bombCount = 0)
+                                    state.seller?.id -> it.copy(score = state.seller.score, go = 0, shakeCount = 0, bombCount = 0, nagariCount = 0)
+                                    else -> it.copy(score = 0, go = 0, shakeCount = 0, bombCount = 0, nagariCount = 0)
                                 }
                             }
                             else -> throw IllegalStateException("해당 페이즈가 존재하지 않습니다: ${state.phase}")
@@ -227,7 +250,8 @@ class ScoreViewModel(
                 if (previousPhase is Winner && previousWinner != null) {
                     gamerRepository.clearOption(previousWinner.id, WinnerOption::class)
                     gamerRepository.updateScore(
-                        previousWinner.copy(score = 0, go = 0, shakeCount = 0, bombCount = 0),
+                        previousWinner.copy(score = 0, go = 0, shakeCount = 0, bombCount = 0, nagariCount = 0),
+                        0,
                         0,
                         0,
                         0,
@@ -268,6 +292,7 @@ class ScoreViewModel(
                                 it.go == 0 &&
                                 it.shakeCount == 0 &&
                                 it.bombCount == 0 &&
+                                it.nagariCount == 0 &&
                                 it.sellerOption == targetSellerOption &&
                                 it.scoreOption == targetScoreOption &&
                                 it.winnerOption == null &&
@@ -280,6 +305,7 @@ class ScoreViewModel(
                                     go = 0,
                                     shakeCount = 0,
                                     bombCount = 0,
+                                    nagariCount = 0,
                                     sellerOption = targetSellerOption,
                                     scoreOption = targetScoreOption,
                                     winnerOption = null,
@@ -291,11 +317,19 @@ class ScoreViewModel(
                             it.go == 0 &&
                             it.shakeCount == 0 &&
                             it.bombCount == 0 &&
+                            it.nagariCount == 0 &&
                             it.sellerOption == null
                         ) {
                             it
                         } else {
-                            it.copy(score = 0, go = 0, shakeCount = 0, bombCount = 0, sellerOption = null)
+                            it.copy(
+                                score = 0,
+                                go = 0,
+                                shakeCount = 0,
+                                bombCount = 0,
+                                nagariCount = 0,
+                                sellerOption = null,
+                            )
                         }
                     }
                     val updatedPhase = if (state.phase is Selling) {
@@ -310,6 +344,7 @@ class ScoreViewModel(
                             go = 0,
                             shakeCount = 0,
                             bombCount = 0,
+                            nagariCount = 0,
                             sellerOption = SellerOption.Seller,
                             scoreOption = emptyList(),
                             winnerOption = null,
@@ -447,6 +482,7 @@ class ScoreViewModel(
                     currentGamer.go == 0 &&
                     currentGamer.shakeCount == 0 &&
                     currentGamer.bombCount == 0 &&
+                    currentGamer.nagariCount == 0 &&
                     currentGamer.winnerOption == null
                 ) {
                     return@withLock
@@ -456,7 +492,14 @@ class ScoreViewModel(
                     state.copy(
                         playerResults = state.playerResults.map {
                             if (it.id == gamerId) {
-                                it.copy(score = 0, go = 0, shakeCount = 0, bombCount = 0, winnerOption = null)
+                                it.copy(
+                                    score = 0,
+                                    go = 0,
+                                    shakeCount = 0,
+                                    bombCount = 0,
+                                    nagariCount = 0,
+                                    winnerOption = null,
+                                )
                             } else {
                                 it
                             }
@@ -476,6 +519,7 @@ class ScoreViewModel(
             } else {
                 0
             }
+            val appliedNagari = if (willBeWinner) snapshot.activeNagariStreak.coerceAtLeast(0) else 0
 
             var shouldClearLoser = false
             _uiState.update { state ->
@@ -492,6 +536,7 @@ class ScoreViewModel(
                                 it.go == boundedGo &&
                                 it.shakeCount == boundedShake &&
                                 it.bombCount == boundedBomb &&
+                                it.nagariCount == appliedNagari &&
                                 it.winnerOption == targetWinnerOption &&
                                 it.loserOption == targetLoserOption
                             ) {
@@ -502,6 +547,7 @@ class ScoreViewModel(
                                     go = boundedGo,
                                     shakeCount = boundedShake,
                                     bombCount = boundedBomb,
+                                    nagariCount = appliedNagari,
                                     winnerOption = targetWinnerOption,
                                     loserOption = targetLoserOption,
                                 )
@@ -512,11 +558,12 @@ class ScoreViewModel(
                             if (it.score == sellerScore &&
                                 it.go == 0 &&
                                 it.shakeCount == 0 &&
-                                it.bombCount == 0
+                                it.bombCount == 0 &&
+                                it.nagariCount == 0
                             ) {
                                 it
                             } else {
-                                it.copy(score = sellerScore, go = 0, shakeCount = 0, bombCount = 0)
+                                it.copy(score = sellerScore, go = 0, shakeCount = 0, bombCount = 0, nagariCount = 0)
                             }
                         }
                         else -> {
@@ -524,6 +571,7 @@ class ScoreViewModel(
                                 it.go == 0 &&
                                 it.shakeCount == 0 &&
                                 it.bombCount == 0 &&
+                                it.nagariCount == 0 &&
                                 it.winnerOption == null
                             ) {
                                 it
@@ -533,6 +581,7 @@ class ScoreViewModel(
                                     go = 0,
                                     shakeCount = 0,
                                     bombCount = 0,
+                                    nagariCount = 0,
                                     winnerOption = null,
                                 )
                             }
@@ -553,6 +602,32 @@ class ScoreViewModel(
         }
         if (overPointLimit) {
             _toast.emit(getString(Res.string.over_point_alert, MAX_POINT.separateComma()))
+        }
+    }
+
+    fun submitGameResult(onError: () -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                calculateGameResult()
+            } catch (e: CancellationException) {
+                onError()
+                throw e
+            } catch (_: Throwable) {
+                onError()
+            }
+        }
+    }
+
+    fun submitNagariRound(onError: () -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                completeNagariRound()
+            } catch (e: CancellationException) {
+                onError()
+                throw e
+            } catch (_: Throwable) {
+                onError()
+            }
         }
     }
 
@@ -588,6 +663,85 @@ class ScoreViewModel(
                         seller = seller,
                         winner = winner
                     )
+                    runCatching { inAppReviewCoordinator.onRoundCompleted() }
+                    _completeEvent.trySend(Unit)
+                } catch (t: Throwable) {
+                    isSettling = false
+                    throw t
+                }
+            }
+        }
+    }
+
+    suspend fun completeNagariRound() {
+        withContext(NonCancellable) {
+            actionMutex.withLock {
+                if (isSettling || isClosed) return@withLock
+                isSettling = true
+                try {
+                    val state = _uiState.value
+                    val seller = state.seller
+                    if (!hasSettledNagariAccounts) {
+                        _uiState.update { current ->
+                            current.copy(
+                                phase = if (current.phase is Winner) Winner(false) else current.phase,
+                                winner = null,
+                                playerResults = current.playerResults.map { gamer ->
+                                    if (gamer.id == seller?.id) {
+                                        gamer
+                                    } else {
+                                        gamer.copy(
+                                            score = 0,
+                                            go = 0,
+                                            shakeCount = 0,
+                                            bombCount = 0,
+                                            nagariCount = 0,
+                                            winnerOption = null,
+                                            loserOption = emptyList(),
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                        if (seller != null) {
+                            gamerRepository.clearOption(seller.id, ScoreOption::class)
+                            gamerRepository.clearOption(seller.id, WinnerOption::class)
+                            gamerRepository.clearOption(seller.id, LoserOption::class)
+                            sellingUseCase.invoke(seller)
+                        }
+
+                        state.playerResults.forEach { gamer ->
+                            if (gamer.id != seller?.id) {
+                                gamerRepository.clearOption(gamer.id, LoserOption::class)
+                                gamerRepository.clearOption(gamer.id, WinnerOption::class)
+                                gamerRepository.updateScore(
+                                    gamer = gamer,
+                                    score = 0,
+                                    go = 0,
+                                    shakeCount = 0,
+                                    bombCount = 0,
+                                    nagariCount = 0,
+                                )
+                            }
+                        }
+
+                        calculateGameResultUseCase.invoke(
+                            gameId = gameId,
+                            roundId = roundId,
+                            seller = seller,
+                            winner = null,
+                        )
+                        hasSettledNagariAccounts = true
+                    }
+
+                    val nextStreak = state.activeNagariStreak.coerceAtLeast(0) + 1
+                    roundRepository.updateRoundNagari(
+                        roundId = roundId,
+                        isNagari = true,
+                        nagariStreak = nextStreak,
+                    )
+                    runCatching { inAppReviewCoordinator.onRoundCompleted() }
+                    _completeEvent.trySend(Unit)
                 } catch (t: Throwable) {
                     isSettling = false
                     throw t
@@ -599,7 +753,7 @@ class ScoreViewModel(
     suspend fun deleteRound() {
         withContext(NonCancellable) {
             actionMutex.withLock {
-                if (isClosed) return@withLock
+                if (isClosed || isSettling) return@withLock
                 isClosed = true
                 roundRepository.deleteRound(roundId)
             }

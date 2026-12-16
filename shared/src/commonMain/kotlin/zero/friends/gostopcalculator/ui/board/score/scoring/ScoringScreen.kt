@@ -63,7 +63,8 @@ fun ScoringScreen(
     onBack: () -> Unit,
     onExit: () -> Unit,
     onSelectScore: (Gamer, ScoreOption) -> Unit,
-    onShowManual: () -> Unit
+    onShowManual: () -> Unit,
+    nagariStripText: String? = null,
 ) {
     ScorePhaseLayout(
         gameTitle = game.name,
@@ -74,7 +75,8 @@ fun ScoringScreen(
         buttonEnabled = true,
         onBack = onBack,
         onExit = onExit,
-        onButtonClick = onNext
+        onButtonClick = onNext,
+        nagariStripText = nagariStripText,
     ) {
         ScoringGamerList(
             gamers = gamers,
@@ -90,7 +92,7 @@ private fun ScoringGamerList(
     gamers: List<Gamer>,
     seller: Gamer?,
     onSelectScore: (Gamer, ScoreOption) -> Unit,
-    onShowManual: () -> Unit
+    onShowManual: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         GamerListHeader(

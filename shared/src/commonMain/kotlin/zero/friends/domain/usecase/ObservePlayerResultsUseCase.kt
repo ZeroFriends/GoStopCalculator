@@ -17,7 +17,7 @@ class ObservePlayerResultsUseCase @Inject constructor(
             val playerMap = gamers.groupBy { it.playerId }
             val playerResults = playerRepository.getPlayers(gameId).map { player ->
                 val totalAccount = playerMap[player.id]?.sumOf { it.account } ?: 0
-                PlayerResult(player.name, totalAccount)
+                PlayerResult(player.name, totalAccount, player.id)
             }
             flowOf(playerResults)
         }

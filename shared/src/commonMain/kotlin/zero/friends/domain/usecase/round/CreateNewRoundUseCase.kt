@@ -14,7 +14,8 @@ class CreateNewRoundUseCase @Inject constructor(
         selectedPlayers: List<Player>
     ): Long {
         val roundId = roundRepository.createNewRound(gameId)
-        selectedPlayers.forEach { player ->
+        val orderedPlayers = selectedPlayers.sortedBy { if (it.id > 0L) it.id else Long.MAX_VALUE }
+        orderedPlayers.forEach { player ->
             gamerRepository.createGamer(gameId, roundId, player)
         }
         return roundId

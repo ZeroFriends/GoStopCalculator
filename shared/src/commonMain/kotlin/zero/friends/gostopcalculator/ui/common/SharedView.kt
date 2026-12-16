@@ -2,11 +2,9 @@ package zero.friends.gostopcalculator.ui.common
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -25,9 +23,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,12 +32,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import zero.friends.domain.model.PlayerResult
 import zero.friends.gostopcalculator.navigation.LocalNativeTopBarUpdater
 import zero.friends.gostopcalculator.navigation.LocalUseNativeNavigation
 import zero.friends.gostopcalculator.navigation.NativeTopBarActionType
@@ -50,11 +44,9 @@ import zero.friends.gostopcalculator.shared.generated.resources.Res
 import zero.friends.gostopcalculator.shared.generated.resources.empty_playing_game
 import zero.friends.gostopcalculator.shared.generated.resources.ic_topbar_back
 import zero.friends.gostopcalculator.shared.generated.resources.start_new_game_prompt
-import zero.friends.gostopcalculator.shared.generated.resources.won
 import zero.friends.gostopcalculator.theme.Gray
 import zero.friends.gostopcalculator.theme.Nero
 import zero.friends.gostopcalculator.theme.OrangeyRed
-import zero.friends.gostopcalculator.util.separateComma
 
 @Composable
 fun CenterTextTopBar(
@@ -278,60 +270,5 @@ fun DescriptionBox(modifier: Modifier = Modifier, mainText: String, subText: Str
                 textAlign = TextAlign.Center
             )
         }
-    }
-}
-
-@Composable
-fun PlayerItem(index: Int, playerResult: PlayerResult) {
-    val moneyColor by remember(playerResult.account) {
-        derivedStateOf {
-            if (playerResult.account > 0) Color(0xFFFF5252)
-            else if (playerResult.account < 0) Color(0xFF1E88E5)
-            else Color.Gray
-        }
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 8.dp)
-        ) {
-            Text(
-                text = (index + 1).toString(),
-                modifier = Modifier.align(Alignment.CenterVertically),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = OrangeyRed
-            )
-            Spacer(modifier = Modifier.padding(4.dp))
-            Text(
-                text = playerResult.name,
-                fontSize = 14.sp,
-                color = Nero,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.CenterVertically)
-            )
-        }
-
-        val won = stringResource(Res.string.won)
-        val accountText = when {
-            playerResult.account > 0 -> "+${playerResult.account.separateComma()}$won"
-            else -> "${playerResult.account.separateComma()}$won"
-        }
-        Text(
-            text = accountText,
-            color = moneyColor,
-            fontSize = 14.sp,
-            maxLines = 1,
-            softWrap = false
-        )
     }
 }

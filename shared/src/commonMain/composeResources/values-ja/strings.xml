@@ -1,12 +1,9 @@
 <resources>
-    <string name="app_name">ゴーストップ計算機</string>
-    <string name="company_name">ZEROFRIENDS</string>
     <string name="today_game">本日のゲーム 👊</string>
     <string name="guide">ガイド</string>
     <string name="start">始める</string>
     <string name="history">HISTORY</string>
     <string name="progress">進行履歴 🤝</string>
-    <string name="onodofu">小野道風</string>
     <string name="empty_game">登録されたゲーム履歴がありません。</string>
     <string name="info_new_game_start">上部の「始める」ボタンを押してゲームを作成してください。</string>
     <string name="game_setting_title">ゲーム設定 (%1$d/2)</string>
@@ -21,8 +18,6 @@
     <string name="edit">編集</string>
     <string name="edit_name">名前を変更</string>
     <string name="created_at">作成日</string>
-    <string name="playing">プレイ中</string>
-    <string name="playing_game">ゲーム進行中</string>
     <string name="income_history">収支状況 👏</string>
     <string name="calculate_history">精算内訳 ></string>
     <string name="calculate_history_text">精算内訳</string>
@@ -30,7 +25,6 @@
     <string name="start_game">ゲーム開始</string>
     <string name="empty_game_log">進行中のゲームログがありません。</string>
     <string name="info_game_start">下部の「ゲーム開始」ボタンを押して開始してください。</string>
-    <string name="detail">詳細を見る ></string>
     <string name="detail_text">詳細</string>
     <string name="round">ラウンド</string>
 
@@ -42,7 +36,6 @@
     <string name="price_setting">点単価設定</string>
     <string name="help">ヘルプ</string>
     <string name="won">ウォン</string>
-    <string name="rule_name">ルール名</string>
     <string name="rule_title">ゲームルール 💡</string>
     <string name="rule_title_text">ゲームルール</string>
     <string name="rule_subtitle">ゲームに適用されるレート設定です。\n過度な設定にならないようご注意ください :)</string>
@@ -50,24 +43,15 @@
     <string name="delete">削除</string>
     <string name="cancel">キャンセル</string>
     <string name="fail_over_gamer">同時に5人以上でプレイすることはできません。</string>
-    <string name="sell_shine">光売り (ヒカリウリ)</string>
-    <string name="sell_shine_description">4人プレイ時は1人が光を売って抜ける必要があります。光を売るプレイヤーを選択してください。</string>
     <string name="page">枚</string>
     <string name="point">点</string>
     <string name="go">ゴー</string>
     <string name="save">保存</string>
-    <string name="end_game">ゲーム終了</string>
-    <string name="sum_score">累計金額 👍</string>
-    <string name="congratulation">お疲れ様でした！</string>
-    <string name="end_description">下部の保存ボタンを押して次のゲームに進んでください。</string>
     <string name="over_score_alert">%1$sウォンを超えることはできません。</string>
     <string name="over_point_alert">ゴーストップで獲得できる最大点数は%1$s点です。</string>
-    <string name="over_page_alert">%1$d枚を超えることはできません。</string>
     <string name="three_fuck_title">三連プッ</string>
     <string name="three_fuck_text">三連プッを達成したプレイヤーを勝利扱いにしますか？</string>
-    <string name="over_game_name_alert">16文字を超えることはできません。</string>
     <string name="over_player_name_alert">12文字を超えることはできません。</string>
-    <string name="error_msg_phase_not_exist">存在しないフェーズです。</string>
     <string name="rule_help_title">金額設定のヘルプ</string>
     <string name="rule_help_subtitle">対局前に各項目の精算基準を確認できます</string>
     <string name="rule_help_badge_required">必須</string>
@@ -85,11 +69,8 @@
     <string name="rule_help_ddadak_note">* プッと異なり、連続タダクによる追加ボーナスはありません。</string>
     <string name="rule_help_selling_desc">4人対局時、休み1名が手札の光・双ピを1枚あたりの設定額で売却</string>
     <string name="rule_help_manual_shortcut">ゴーストップ説明書をすべて見る →</string>
-    <string name="dialog_text_complete">このラウンドの精算を計算しますか？</string>
     <string name="manual_title">点数計算のルール</string>
     <string name="manual">ゴーストップ説明書</string>
-    <string name="ad_error">広告の読み込みに失敗しました。</string>
-    <string name="msg_network">ご利用を続けるにはネットワークに接続してください。</string>
     <string name="player_format">プレイヤー %1$d</string>
     <string name="share">共有</string>
     <string name="back">戻る</string>
@@ -105,12 +86,10 @@
     <string name="next_step_1">次へ (1/3)</string>
     <string name="next_step_2">次へ (2/3)</string>
     <string name="next_step_3">次へ (3/3)</string>
-    <string name="calculation_result_title">計算結果</string>
 
     <!-- Additional Strings -->
     <string name="confirm">確認</string>
     <string name="close">閉じる</string>
-    <string name="guide_title">ゴーストップ計算機 ご利用ガイド</string>
     <string name="empty_playing_game">進行中のゲームがありません。</string>
     <string name="start_new_game_prompt">新しいゲームを始めてみましょう！</string>
     <string name="max_player_alert">プレイヤーは最大10人まで選択可能です。</string>
@@ -134,8 +113,6 @@
     <string name="rule_script_essential">必須項目です。</string>
     <string name="rule_script_sell_four_players">4人プレイ時のみ適用されます。</string>
     <string name="trace_base_score">基本点数</string>
-    <string name="settlement_receive_format">%1$sから%2$s受け取る</string>
-    <string name="settlement_pay_format">%1$sに%2$s支払う</string>
     <string name="person_unit">人</string>
     <string name="bak_unit">バク</string>
     <string name="base_label">基本</string>
@@ -451,4 +428,42 @@
     <string name="network_gate_continue_countdown">オフラインで続行 (%1$d秒)</string>
     <string name="network_gate_continue_button">オフラインで続行</string>
     <string name="prepare_create_round_error">ラウンドを作成できませんでした。もう一度お試しください。</string>
+    <string name="force_update_badge">必須アップデート</string>
+    <string name="force_update_title">新しいバージョンがリリースされました</string>
+    <string name="force_update_description">安定した点数計算と快適なご利用のため、ストアから最新バージョンへアップデートしてください。</string>
+    <string name="force_update_button">アップデートする</string>
+    <string name="nagari_label">ナガリ</string>
+    <string name="nagari_streak_label_format">%1$d連続ナガリ</string>
+    <string name="nagari_streak_chip_format">%1$d連続ナガリ ×%2$d</string>
+    <string name="nagari_board_strip_single">ナガリ中 · 次戦 ×%1$d倍待機</string>
+    <string name="nagari_board_strip_streak_format">現在%1$d連続ナガリ · 次戦 ×%2$d倍待機</string>
+    <string name="nagari_board_strip_more_cd">ナガリ倍率管理メニュー</string>
+    <string name="nagari_card_no_settlement">精算なし</string>
+    <string name="nagari_card_next_mult_format">次戦 ×%1$d</string>
+    <string name="nagari_card_mult_cleared">倍率解除</string>
+    <string name="nagari_sheet_eyebrow">ナガリ倍率管理</string>
+    <string name="nagari_sheet_title_single">ナガリ中 · 次戦 ×%1$d倍</string>
+    <string name="nagari_sheet_title_streak_format">現在%1$d連続ナガリ · 次戦 ×%2$d倍</string>
+    <string name="nagari_sheet_description">倍率を解除しても精算済みの光売り・プッ金額はそのまま維持されます。</string>
+    <string name="nagari_sheet_reset_action">ナガリ倍率を解除</string>
+    <string name="nagari_sheet_reset_badge">光・プッ維持 · ×1倍初期化</string>
+    <string name="nagari_prepare_strip_single">前戦ナガリ · 前回参加メンバーを自動選択</string>
+    <string name="nagari_prepare_strip_streak_format">直前%1$d連続ナガリ · 前回参加メンバーを自動選択</string>
+    <string name="nagari_score_strip_single">前戦ナガリ · 今戦 ×%1$d倍適用中</string>
+    <string name="nagari_score_strip_streak_format">%1$d連続ナガリ · 今戦 ×%2$d倍適用中</string>
+    <string name="nagari_entry_title">勝者がいませんか？（ナガリ）</string>
+    <string name="nagari_entry_subtitle_format">光売り・プッのみ精算し次戦 ×%1$d倍累積</string>
+    <string name="nagari_entry_action">ナガリ処理 ›</string>
+    <string name="nagari_confirm_title">今戦をナガリにしますか？</string>
+    <string name="nagari_confirm_subtitle">勝者点数なしで発生した光売り・プッのみ精算します。</string>
+    <string name="nagari_confirm_no_winner">勝者なし（引き分け）</string>
+    <string name="nagari_confirm_next_mult_header_format">次戦 ×%1$d倍</string>
+    <string name="nagari_confirm_next_mult_label">次戦倍率</string>
+    <string name="nagari_confirm_next_mult_single_format">ナガリ (×%1$d倍)</string>
+    <string name="nagari_confirm_next_mult_streak_format">%1$d連続ナガリ (×%2$d倍)</string>
+    <string name="nagari_confirm_footer_note">保存後は上部のナガリバー(⋮)で倍率のみ解除するか、\nラウンドカード(⋮)から削除できます。</string>
+    <string name="nagari_confirm_submit">ナガリ確定</string>
+    <string name="nagari_result_banner_single_format">勝者なし · 次戦 ×%1$d倍待機</string>
+    <string name="nagari_result_banner_streak_format">勝者なし · 次戦 ×%1$d倍待機 (%2$d連続)</string>
+    <string name="nagari_result_banner_cleared">勝者なし · 次戦倍率解除済み</string>
 </resources>

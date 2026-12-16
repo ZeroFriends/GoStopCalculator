@@ -24,6 +24,8 @@ class HistoryViewModelTest {
 
     private class FakeAppPreference(
         private var firstStart: Boolean = true,
+        private var completedRoundCount: Int = 0,
+        private var lastReviewRequestedAtMillis: Long = 0L,
     ) : AppPreference {
         var setFirstStartCalls = 0
             private set
@@ -34,6 +36,27 @@ class HistoryViewModelTest {
         }
 
         override fun isFistStart(): Boolean = firstStart
+
+        override fun getCompletedRoundCount(): Int = completedRoundCount
+
+        override fun incrementCompletedRoundCount(): Int {
+            completedRoundCount += 1
+            return completedRoundCount
+        }
+
+        override fun getLastReviewRequestedAtMillis(): Long = lastReviewRequestedAtMillis
+
+        override fun setLastReviewRequestedAtMillis(timestampMillis: Long) {
+            lastReviewRequestedAtMillis = timestampMillis
+        }
+
+        override fun getCachedMinRequiredBuild(): Long = 0L
+
+        override fun setCachedMinRequiredBuild(buildNumber: Long) = Unit
+
+        override fun getCachedForceUpdateStoreUrl(): String = ""
+
+        override fun setCachedForceUpdateStoreUrl(storeUrl: String) = Unit
     }
 
     private class FakeGameRepository : GameRepository {

@@ -4,9 +4,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -49,20 +52,29 @@ class PrepareViewModelTest {
 
     private class FakeRoundRepository(
         private val onCreateRound: suspend () -> Long = { 1L },
+        initialRounds: List<Round> = emptyList(),
     ) : RoundRepository {
+        private val roundsFlow = MutableStateFlow(initialRounds)
         var createCount = 0
             private set
 
-        override fun observeAllRound(gameId: Long): Flow<List<Round>> = emptyFlow()
+        override fun observeAllRound(gameId: Long): Flow<List<Round>> =
+            roundsFlow.map { rounds -> rounds.filter { it.gameId == gameId } }
         override fun observeRound(roundId: Long): Flow<List<Gamer>> = emptyFlow()
         override suspend fun createNewRound(gameId: Long): Long {
             createCount++
             return onCreateRound()
         }
         override suspend fun deleteRound(roundId: Long) = Unit
-        override suspend fun getRound(roundId: Long): Round? = null
+        override suspend fun getRound(roundId: Long): Round? =
+            roundsFlow.value.firstOrNull { it.id == roundId }
         override fun observeRoundMeta(roundId: Long): Flow<Round?> = emptyFlow()
         override suspend fun updateRoundName(roundId: Long, name: String) = Unit
+        override suspend fun updateRoundNagari(roundId: Long, isNagari: Boolean, nagariStreak: Int) {
+            roundsFlow.value = roundsFlow.value.map { round ->
+                if (round.id == roundId) round.copy(isNagari = isNagari, nagariStreak = nagariStreak) else round
+            }
+        }
     }
 
     @BeforeTest
@@ -82,11 +94,15 @@ class PrepareViewModelTest {
             Player(id = 2L, name = "플레이어 2"),
             Player(id = 3L, name = "플레이어 3"),
         )
+        val roundRepository = FakeRoundRepository()
+        val gamerRepository = MockGamerRepository()
         val viewModel = PrepareViewModel(
             gameId = 100L,
             gameRepository = FakeGameRepository(Game(id = 100L, name = "3인 고스톱")),
             playerRepository = FakePlayerRepository(players),
-            createNewRound = CreateNewRoundUseCase(MockGamerRepository(), FakeRoundRepository()),
+            createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+            roundRepository = roundRepository,
+            gamerRepository = gamerRepository,
         )
 
         assertEquals(3, viewModel.uiState().value.players.size)
@@ -104,11 +120,15 @@ class PrepareViewModelTest {
     @Test
     fun `5인 게임에서 4명을 초과해 선택하면 overPlayerCount 콜백이 호출되고 선택 인원은 4명으로 유지된다`() {
         val players = (1L..5L).map { Player(id = it, name = "플레이어 $it") }
+        val roundRepository = FakeRoundRepository()
+        val gamerRepository = MockGamerRepository()
         val viewModel = PrepareViewModel(
             gameId = 200L,
             gameRepository = FakeGameRepository(Game(id = 200L, name = "5인 고스톱")),
             playerRepository = FakePlayerRepository(players),
-            createNewRound = CreateNewRoundUseCase(MockGamerRepository(), FakeRoundRepository()),
+            createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+            roundRepository = roundRepository,
+            gamerRepository = gamerRepository,
         )
 
         var overCountTriggered = false
@@ -134,11 +154,14 @@ class PrepareViewModelTest {
             Player(id = 1L, name = "플레이어 1"),
             Player(id = 2L, name = "플레이어 2"),
         )
+        val gamerRepository = MockGamerRepository()
         val viewModel = PrepareViewModel(
             gameId = 300L,
             gameRepository = FakeGameRepository(Game(id = 300L, name = "중복 클릭 테스트")),
             playerRepository = FakePlayerRepository(players),
-            createNewRound = CreateNewRoundUseCase(MockGamerRepository(), roundRepository),
+            createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+            roundRepository = roundRepository,
+            gamerRepository = gamerRepository,
         )
         players.forEach { viewModel.onClickPlayer(check = true, player = it) }
 
@@ -168,11 +191,14 @@ class PrepareViewModelTest {
             Player(id = 1L, name = "플레이어 1"),
             Player(id = 2L, name = "플레이어 2"),
         )
+        val gamerRepository = MockGamerRepository()
         val viewModel = PrepareViewModel(
             gameId = 400L,
             gameRepository = FakeGameRepository(Game(id = 400L, name = "재시도 테스트")),
             playerRepository = FakePlayerRepository(players),
-            createNewRound = CreateNewRoundUseCase(MockGamerRepository(), roundRepository),
+            createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+            roundRepository = roundRepository,
+            gamerRepository = gamerRepository,
         )
         players.forEach { viewModel.onClickPlayer(check = true, player = it) }
 
@@ -201,11 +227,14 @@ class PrepareViewModelTest {
             Player(id = 2L, name = "플레이어 2"),
             Player(id = 3L, name = "플레이어 3"),
         )
+        val gamerRepository = MockGamerRepository()
         val viewModel = PrepareViewModel(
             gameId = 500L,
             gameRepository = FakeGameRepository(Game(id = 500L, name = "선택 잠금 테스트")),
             playerRepository = FakePlayerRepository(players),
-            createNewRound = CreateNewRoundUseCase(MockGamerRepository(), roundRepository),
+            createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+            roundRepository = roundRepository,
+            gamerRepository = gamerRepository,
         )
         viewModel.onClickPlayer(check = true, player = players[0])
         viewModel.onClickPlayer(check = true, player = players[1])
@@ -227,11 +256,14 @@ class PrepareViewModelTest {
             Player(id = 1L, name = "플레이어 1"),
             Player(id = 2L, name = "플레이어 2"),
         )
+        val gamerRepository = MockGamerRepository()
         val viewModel = PrepareViewModel(
             gameId = 600L,
             gameRepository = FakeGameRepository(Game(id = 600L, name = "최소 인원 테스트")),
             playerRepository = FakePlayerRepository(players),
-            createNewRound = CreateNewRoundUseCase(MockGamerRepository(), roundRepository),
+            createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+            roundRepository = roundRepository,
+            gamerRepository = gamerRepository,
         )
         viewModel.onClickPlayer(check = true, player = players[0])
 
@@ -249,11 +281,15 @@ class PrepareViewModelTest {
             Player(id = 1L, name = "플레이어 1"),
             Player(id = 2L, name = "플레이어 2"),
         )
+        val roundRepository = FakeRoundRepository()
+        val gamerRepository = MockGamerRepository()
         val viewModel = PrepareViewModel(
             gameId = 650L,
             gameRepository = FakeGameRepository(Game(id = 650L, name = "중복 선택 테스트")),
             playerRepository = FakePlayerRepository(players),
-            createNewRound = CreateNewRoundUseCase(MockGamerRepository(), FakeRoundRepository()),
+            createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+            roundRepository = roundRepository,
+            gamerRepository = gamerRepository,
         )
 
         viewModel.onClickPlayer(check = true, player = players[0])
@@ -271,11 +307,14 @@ class PrepareViewModelTest {
             Player(id = 1L, name = "플레이어 1"),
             Player(id = 2L, name = "플레이어 2"),
         )
+        val gamerRepository = MockGamerRepository()
         val viewModel = PrepareViewModel(
             gameId = 700L,
             gameRepository = FakeGameRepository(Game(id = 700L, name = "취소 테스트")),
             playerRepository = FakePlayerRepository(players),
-            createNewRound = CreateNewRoundUseCase(MockGamerRepository(), roundRepository),
+            createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+            roundRepository = roundRepository,
+            gamerRepository = gamerRepository,
         )
         players.forEach { viewModel.onClickPlayer(check = true, player = it) }
 
@@ -290,4 +329,252 @@ class PrepareViewModelTest {
         assertFalse(errorCalled)
         assertFalse(viewModel.uiState().value.isSubmitting)
     }
+
+    @Test
+    fun `역순 또는 임의 순서로 클릭해도 selectedPlayers와 생성되는 Gamer는 초기 배치 순서를 유지한다`() =
+        runTest {
+            val players = (1L..5L).map { Player(id = it, name = "플레이어 $it") }
+            val gamerRepository = MockGamerRepository()
+            val roundRepository = FakeRoundRepository(onCreateRound = { 50L })
+            val viewModel = PrepareViewModel(
+                gameId = 800L,
+                gameRepository = FakeGameRepository(Game(id = 800L, name = "순서 고정 테스트")),
+                playerRepository = FakePlayerRepository(players),
+                createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+                roundRepository = roundRepository,
+                gamerRepository = gamerRepository,
+            )
+
+            // 5 -> 2 -> 4 -> 1 순으로 클릭
+            viewModel.onClickPlayer(check = true, player = players[4])
+            viewModel.onClickPlayer(check = true, player = players[1])
+            viewModel.onClickPlayer(check = true, player = players[3])
+            viewModel.onClickPlayer(check = true, player = players[0])
+
+            assertEquals(
+                listOf(players[0], players[1], players[3], players[4]),
+                viewModel.uiState().value.selectedPlayers,
+            )
+
+            // 2 해제 후 다시 추가해도 1, 2, 4, 5 순서 유지
+            viewModel.onClickPlayer(check = false, player = players[1])
+            assertEquals(
+                listOf(players[0], players[3], players[4]),
+                viewModel.uiState().value.selectedPlayers,
+            )
+            viewModel.onClickPlayer(check = true, player = players[1])
+            assertEquals(
+                listOf(players[0], players[1], players[3], players[4]),
+                viewModel.uiState().value.selectedPlayers,
+            )
+
+            val created = mutableListOf<Pair<Long, Long>>()
+            viewModel.createNewRound(onCreate = { gId, rId -> created += gId to rId })
+            assertEquals(listOf(800L to 50L), created)
+            assertEquals(
+                listOf(1L, 2L, 4L, 5L),
+                gamerRepository.getRoundGamers(50L).map { it.playerId },
+            )
+        }
+
+    @Test
+    fun `players 목록과 추가 플레이어가 혼합되어도 createNewRound 시 추가 플레이어가 누락되지 않는다`() =
+        runTest {
+            val players = listOf(
+                Player(id = 1L, name = "플레이어 1"),
+                Player(id = 3L, name = "플레이어 3"),
+            )
+            val extraPlayer = Player(id = 2L, name = "추가 플레이어")
+            val gamerRepository = MockGamerRepository()
+            val roundRepository = FakeRoundRepository(onCreateRound = { 60L })
+            val viewModel = PrepareViewModel(
+                gameId = 900L,
+                gameRepository = FakeGameRepository(Game(id = 900L, name = "혼합 테스트")),
+                playerRepository = FakePlayerRepository(players),
+                createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+                roundRepository = roundRepository,
+                gamerRepository = gamerRepository,
+            )
+
+            viewModel.onClickPlayer(check = true, player = extraPlayer)
+            viewModel.onClickPlayer(check = true, player = players[0])
+
+            viewModel.createNewRound(onCreate = { _, _ -> })
+            assertEquals(
+                listOf(1L, 2L),
+                gamerRepository.getRoundGamers(60L).map { it.playerId },
+            )
+        }
+
+    @Test
+    fun `직전 완료 라운드가 나가리 상태면 activeNagariStreak과 직전 참여 멤버가 자동 선택된다`() =
+        runTest {
+            val gameId = 950L
+            val players = (1L..5L).map { Player(id = it, name = "플레이어 $it", gameId = gameId) }
+            val roundRepository = FakeRoundRepository(
+                initialRounds = listOf(
+                    Round(id = 9L, gameId = gameId, isNagari = true, nagariStreak = 1),
+                    Round(id = 10L, gameId = gameId, isNagari = true, nagariStreak = 2),
+                )
+            )
+            val gamerRepository = MockGamerRepository().apply {
+                setAllGamers(
+                    listOf(
+                        Gamer(id = 10L, roundId = 9L, playerId = 1L, gameId = gameId, name = "플레이어 1"),
+                        Gamer(id = 11L, roundId = 9L, playerId = 2L, gameId = gameId, name = "플레이어 2"),
+                        Gamer(id = 1L, roundId = 10L, playerId = 2L, gameId = gameId, name = "플레이어 2"),
+                        Gamer(id = 2L, roundId = 10L, playerId = 4L, gameId = gameId, name = "플레이어 4"),
+                        Gamer(id = 3L, roundId = 10L, playerId = 5L, gameId = gameId, name = "플레이어 5"),
+                    )
+                )
+            }
+            val viewModel = PrepareViewModel(
+                gameId = gameId,
+                gameRepository = FakeGameRepository(Game(id = gameId, name = "나가리 자동 선택 테스트")),
+                playerRepository = FakePlayerRepository(players),
+                createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+                roundRepository = roundRepository,
+                gamerRepository = gamerRepository,
+            )
+
+            val state = viewModel.uiState().value
+            assertEquals(2, state.activeNagariStreak)
+            assertEquals(listOf(2L, 4L, 5L), state.selectedPlayers.map { it.id })
+        }
+
+    @Test
+    fun `직전 완료 라운드가 일반 종료거나 나가리 배수가 해제되면 자동 선택되지 않는다`() =
+        runTest {
+            val gameId = 960L
+            val players = (1L..3L).map { Player(id = it, name = "플레이어 $it", gameId = gameId) }
+            val clearedRoundRepo = FakeRoundRepository(
+                initialRounds = listOf(
+                    Round(id = 11L, gameId = gameId, isNagari = true, nagariStreak = 0),
+                )
+            )
+            val gamerRepository = MockGamerRepository().apply {
+                setAllGamers(
+                    listOf(
+                        Gamer(id = 1L, roundId = 11L, playerId = 1L, gameId = gameId, name = "플레이어 1"),
+                        Gamer(id = 2L, roundId = 11L, playerId = 2L, gameId = gameId, name = "플레이어 2"),
+                    )
+                )
+            }
+            val clearedVm = PrepareViewModel(
+                gameId = gameId,
+                gameRepository = FakeGameRepository(Game(id = gameId, name = "나가리 해제 테스트")),
+                playerRepository = FakePlayerRepository(players),
+                createNewRound = CreateNewRoundUseCase(gamerRepository, clearedRoundRepo),
+                roundRepository = clearedRoundRepo,
+                gamerRepository = gamerRepository,
+            )
+
+            assertEquals(0, clearedVm.uiState().value.activeNagariStreak)
+            assertEquals(emptyList(), clearedVm.uiState().value.selectedPlayers)
+
+            val normalWinRoundRepo = FakeRoundRepository(
+                initialRounds = listOf(
+                    Round(id = 12L, gameId = gameId, isNagari = false, nagariStreak = 0),
+                )
+            )
+            val normalGamerRepo = MockGamerRepository().apply {
+                setAllGamers(
+                    listOf(
+                        Gamer(id = 3L, roundId = 12L, playerId = 1L, gameId = gameId, name = "플레이어 1", account = 500),
+                        Gamer(id = 4L, roundId = 12L, playerId = 2L, gameId = gameId, name = "플레이어 2", account = -500),
+                    )
+                )
+            }
+            val normalVm = PrepareViewModel(
+                gameId = gameId,
+                gameRepository = FakeGameRepository(Game(id = gameId, name = "일반 종료 테스트")),
+                playerRepository = FakePlayerRepository(players),
+                createNewRound = CreateNewRoundUseCase(normalGamerRepo, normalWinRoundRepo),
+                roundRepository = normalWinRoundRepo,
+                gamerRepository = normalGamerRepo,
+            )
+
+            assertEquals(0, normalVm.uiState().value.activeNagariStreak)
+            assertEquals(emptyList(), normalVm.uiState().value.selectedPlayers)
+        }
+
+    @Test
+    fun `5인 게임에서 4인 나가리 멤버가 자동 선택되면 5번째 선택 시 overPlayerCount가 호출되고 생존 멤버만 선택된다`() =
+        runTest {
+            val gameId = 970L
+            val players = (1L..5L).map { Player(id = it, name = "플레이어 $it", gameId = gameId) }
+            val roundRepository = FakeRoundRepository(
+                initialRounds = listOf(
+                    Round(id = 10L, gameId = gameId, isNagari = true, nagariStreak = 1),
+                )
+            )
+            val gamerRepository = MockGamerRepository().apply {
+                setAllGamers(
+                    listOf(1L, 2L, 3L, 5L).mapIndexed { index, pid ->
+                        Gamer(id = index + 1L, roundId = 10L, playerId = pid, gameId = gameId, name = "플레이어 $pid")
+                    }
+                )
+            }
+            val viewModel = PrepareViewModel(
+                gameId = gameId,
+                gameRepository = FakeGameRepository(Game(id = gameId, name = "5인 4명 자동선택 테스트")),
+                playerRepository = FakePlayerRepository(players),
+                createNewRound = CreateNewRoundUseCase(gamerRepository, roundRepository),
+                roundRepository = roundRepository,
+                gamerRepository = gamerRepository,
+            )
+
+            assertEquals(listOf(1L, 2L, 3L, 5L), viewModel.uiState().value.selectedPlayers.map { it.id })
+
+            var overCountTriggered = false
+            viewModel.onClickPlayer(check = true, player = players[3], overPlayerCount = { overCountTriggered = true })
+            assertTrue(overCountTriggered)
+            assertEquals(listOf(1L, 2L, 3L, 5L), viewModel.uiState().value.selectedPlayers.map { it.id })
+
+            // 초기 로드 중 유저가 이미 선택한 경우 덮어쓰지 않고 유지 (직전 20L 나가리 멤버 2..5L 존재)
+            val lateGamerRepository = MockGamerRepository().apply {
+                setAllGamers(
+                    listOf(2L, 3L, 4L, 5L).mapIndexed { index, pid ->
+                        Gamer(id = index + 1L, roundId = 20L, playerId = pid, gameId = gameId, name = "플레이어 $pid")
+                    }
+                )
+            }
+            val pendingRound = CompletableDeferred<Long>()
+            val lateRepo = object : RoundRepository {
+                override fun observeAllRound(gameId: Long): Flow<List<Round>> = MutableStateFlow(
+                    listOf(Round(id = 20L, gameId = gameId, isNagari = true, nagariStreak = 1))
+                )
+                override fun observeRound(roundId: Long): Flow<List<Gamer>> = emptyFlow()
+                override suspend fun createNewRound(gameId: Long): Long = pendingRound.await()
+                override suspend fun deleteRound(roundId: Long) = Unit
+                override suspend fun getRound(roundId: Long): Round? = null
+                override fun observeRoundMeta(roundId: Long): Flow<Round?> = emptyFlow()
+                override suspend fun updateRoundName(roundId: Long, name: String) = Unit
+                override suspend fun updateRoundNagari(roundId: Long, isNagari: Boolean, nagariStreak: Int) = Unit
+            }
+            val deferredGameRepo = object : GameRepository {
+                override suspend fun newGame(name: String, createdAt: String): Long = gameId
+                override suspend fun deleteGame(gameId: Long) = Unit
+                override fun observeGameList(): Flow<List<Game>> = emptyFlow()
+                override suspend fun getGame(gameId: Long): Game {
+                    pendingRound.await()
+                    return Game(id = gameId, name = "지연 로드")
+                }
+                override fun observeGame(gameId: Long): Flow<Game> = emptyFlow()
+                override suspend fun updateGameName(gameId: Long, name: String) = Unit
+                override suspend fun updateGameOrder(orderedGameIds: List<Long>) = Unit
+            }
+            val lateVm = PrepareViewModel(
+                gameId = gameId,
+                gameRepository = deferredGameRepo,
+                playerRepository = FakePlayerRepository(players),
+                createNewRound = CreateNewRoundUseCase(lateGamerRepository, lateRepo),
+                roundRepository = lateRepo,
+                gamerRepository = lateGamerRepository,
+            )
+            lateVm.onClickPlayer(check = true, player = players[0])
+            pendingRound.complete(99L)
+            assertEquals(1, lateVm.uiState().value.activeNagariStreak)
+            assertEquals(listOf(1L), lateVm.uiState().value.selectedPlayers.map { it.id })
+        }
 }

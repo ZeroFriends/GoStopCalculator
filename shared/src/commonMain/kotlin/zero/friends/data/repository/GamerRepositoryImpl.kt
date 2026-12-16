@@ -73,9 +73,9 @@ class GamerRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun clearOption(id: Long, optionClass: KClass<out Option>) {
+    override suspend fun clearOption(id: Long, kClass: KClass<out Option>) {
         withContext(Dispatchers.Default) {
-            when (optionClass) {
+            when (kClass) {
                 ScoreOption::class -> gamerDao.updateScoreOption(id, null)
                 LoserOption::class -> gamerDao.updateLoserOption(id, null)
                 WinnerOption::class -> gamerDao.updateWinnerOption(id, null)
@@ -103,9 +103,10 @@ class GamerRepositoryImpl @Inject constructor(
         go: Int,
         shakeCount: Int,
         bombCount: Int,
+        nagariCount: Int,
     ) {
         withContext(Dispatchers.Default) {
-            gamerDao.updateScore(gamer.id, score, go, shakeCount, bombCount)
+            gamerDao.updateScore(gamer.id, score, go, shakeCount, bombCount, nagariCount)
         }
     }
 

@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import zero.friends.gostopcalculator.theme.Blue
 import zero.friends.gostopcalculator.theme.Nero
 import zero.friends.gostopcalculator.theme.OrangeyRed
-import kotlin.math.abs
 
 fun Int.getMoneyColor(): Color = when {
     this > 0 -> OrangeyRed

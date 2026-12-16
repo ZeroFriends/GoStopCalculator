@@ -172,6 +172,7 @@ class MockGamerRepository : GamerRepository {
         go: Int,
         shakeCount: Int,
         bombCount: Int,
+        nagariCount: Int,
     ) {
         mutateGamer(gamer.id) {
             it.copy(
@@ -179,6 +180,7 @@ class MockGamerRepository : GamerRepository {
                 go = go,
                 shakeCount = shakeCount,
                 bombCount = bombCount,
+                nagariCount = nagariCount,
             )
         }
     }
