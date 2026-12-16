@@ -15,9 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitView
 import platform.UIKit.UIView
+import zero.friends.gostopcalculator.isIosDebugBuild
 import zero.friends.gostopcalculator.ui.ads.GoStopAdPlacement
 import zero.friends.gostopcalculator.ui.ads.GoStopNativeAdSlotState
 import zero.friends.gostopcalculator.ui.ads.NativeAdSlotProvider
+import zero.friends.gostopcalculator.util.GoogleAdmob
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
@@ -91,7 +93,9 @@ internal class IosNativeAdSlotProvider(
         enabled: Boolean,
     ): GoStopNativeAdSlotState {
         val state = remember(placement) { IosNativeAdSlotState(placement) }
-        val currentEnabled by rememberUpdatedState(enabled)
+        val isDebugAdEnabled = GoogleAdmob.isDebugAdEnabled
+        val effectiveEnabled = enabled && (!isIosDebugBuild || isDebugAdEnabled)
+        val currentEffectiveEnabled by rememberUpdatedState(effectiveEnabled)
 
         DisposableEffect(state) {
             onDispose {
@@ -99,8 +103,8 @@ internal class IosNativeAdSlotProvider(
             }
         }
 
-        LaunchedEffect(state, enabled) {
-            if (!enabled) {
+        LaunchedEffect(state, effectiveEnabled) {
+            if (!effectiveEnabled) {
                 state.clearAndRelease()
                 return@LaunchedEffect
             }
@@ -112,7 +116,7 @@ internal class IosNativeAdSlotProvider(
             state.cancelLoad = loader.loadNativeAd(
                 placementSlotKey = placement.slotKey,
                 onLoaded = { nativeAdHandle ->
-                    if (state.isDisposed || !currentEnabled || requestGeneration != state.activeGeneration) {
+                    if (state.isDisposed || !currentEffectiveEnabled || requestGeneration != state.activeGeneration) {
                         nativeAdHandle.dispose()
                         return@loadNativeAd
                     }

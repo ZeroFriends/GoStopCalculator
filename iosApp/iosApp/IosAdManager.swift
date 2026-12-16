@@ -222,6 +222,12 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
                 onCompleted()
                 return
             }
+            #if DEBUG
+            guard IosAppBridgeKt.isDebugAdEnabled() else {
+                onCompleted()
+                return
+            }
+            #endif
 
             if isShowingAd {
                 return
@@ -346,6 +352,12 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
                 onFailed()
                 return
             }
+            #if DEBUG
+            guard IosAppBridgeKt.isDebugAdEnabled() else {
+                onFailed()
+                return
+            }
+            #endif
 
             if !isSdkStarted {
                 pendingNativeRequests[requestId] = PendingNativeRequest(
@@ -394,6 +406,12 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
             onFailed()
             return
         }
+        #if DEBUG
+        guard IosAppBridgeKt.isDebugAdEnabled() else {
+            onFailed()
+            return
+        }
+        #endif
 
         let session = NativeAdLoadSession(
             adUnitId: adUnitId,

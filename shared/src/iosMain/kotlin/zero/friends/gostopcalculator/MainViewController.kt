@@ -59,6 +59,7 @@ fun MainViewController(): UIViewController = ComposeUIViewController(
 ) {
     AppNavigator(
         appComponent = sharedAppComponent,
+        showDebugAdToggle = isIosDebugBuild,
         onShowAd = { onCompleted ->
             IosInterstitialAdLauncherRegistry.current().showAd(onCompleted)
         },
@@ -81,6 +82,7 @@ fun RootViewController(
     ) {
         AppNavigator(
             appComponent = sharedAppComponent,
+            showDebugAdToggle = isIosDebugBuild,
             onShowAd = { onCompleted ->
                 IosInterstitialAdLauncherRegistry.current().showAd(onCompleted)
             },

@@ -20,6 +20,16 @@ struct iOSApp: App {
             Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(true)
             #endif
         }
+        #if DEBUG
+        IosAppBridgeKt.setDebugBuild(isDebug: true)
+        if ProcessInfo.processInfo.arguments.contains("-ENABLE_DEBUG_ADS") {
+            IosAppBridgeKt.setDebugAdEnabled(enabled: true)
+        } else if ProcessInfo.processInfo.arguments.contains("-DISABLE_ADS") {
+            IosAppBridgeKt.setDebugAdEnabled(enabled: false)
+        }
+        #else
+        IosAppBridgeKt.setDebugBuild(isDebug: false)
+        #endif
         IosAppBridgeKt.installInAppReviewLauncher(launcher: IosInAppReviewLauncher.shared)
         IosAppBridgeKt.installForceUpdateGateway(gateway: IosForceUpdateGateway.shared)
         IosAppBridgeKt.installAnalyticsTracker(tracker: IosFirebaseAnalyticsTracker.shared)

@@ -12,12 +12,15 @@ import zero.friends.gostopcalculator.ads.IosInterstitialAdLauncherRegistry
 import zero.friends.gostopcalculator.ads.IosNativeAdLoader
 import zero.friends.gostopcalculator.ads.IosNativeAdSlotProvider
 import zero.friends.gostopcalculator.ui.ads.NativeAdSlotProviderRegistry
+import zero.friends.gostopcalculator.util.GoogleAdmob
 import zero.friends.gostopcalculator.util.analytics.AnalyticsTracker
 import zero.friends.gostopcalculator.util.analytics.AnalyticsTrackerRegistry
 import zero.friends.gostopcalculator.util.review.InAppReviewLauncher
 import zero.friends.gostopcalculator.util.review.InAppReviewLauncherRegistry
 import zero.friends.gostopcalculator.util.update.ForceUpdateGateway
 import zero.friends.gostopcalculator.util.update.ForceUpdateGatewayRegistry
+
+internal var isIosDebugBuild: Boolean = false
 
 private val iosUpdateBridgeScope = CoroutineScope(
     SupervisorJob() +
@@ -55,6 +58,19 @@ fun installInterstitialAdLauncher(launcher: IosInterstitialAdLauncher) {
 @Suppress("unused")
 fun installNativeAdLoader(loader: IosNativeAdLoader) {
     NativeAdSlotProviderRegistry.install(IosNativeAdSlotProvider(loader))
+}
+
+@Suppress("unused")
+fun setDebugBuild(isDebug: Boolean) {
+    isIosDebugBuild = isDebug
+}
+
+@Suppress("unused")
+fun isDebugAdEnabled(): Boolean = GoogleAdmob.isDebugAdEnabled
+
+@Suppress("unused")
+fun setDebugAdEnabled(enabled: Boolean) {
+    GoogleAdmob.isDebugAdEnabled = enabled
 }
 
 @Suppress("unused")
