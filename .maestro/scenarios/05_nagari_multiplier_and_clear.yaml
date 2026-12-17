@@ -1,0 +1,99 @@
+appId: zero.friends.gostopcalculator
+---
+# ==========================================
+# 시나리오 5: 나가리(×2ⁿ) 누적 · 직전 참여 멤버 자동 선택 · 상단 플로팅 바(⋮) 배수 해제
+# ==========================================
+
+- launchApp:
+    clearState: true
+    stopApp: true
+
+- runFlow: ../common/wait_for_history.yaml
+- tapOn: "시작하기"
+
+# 플레이어 3명 추가 및 점당 100원 설정
+- tapOn: "\\+ 플레이어 추가"
+- tapOn: "\\+ 플레이어 추가"
+- tapOn: "\\+ 플레이어 추가"
+- tapOn: "다음"
+
+- assertVisible: "게임규칙.*"
+- tapOn:
+    id: "rule_score_input_0"
+- inputText: "100"
+- tapOn: "게임규칙.*"
+- tapOn: "완료"
+
+# [라운드 1] 승자 화면에서 1차 나가리 확정 → 결과 배너 및 보드 ×2 플로팅 바 노출
+- tapOn: "게임시작"
+- tapOn: "플레이어 1"
+- tapOn: "플레이어 2"
+- tapOn: "플레이어 3"
+- tapOn: "완료"
+
+- assertVisible: "점수기록"
+- tapOn: "다음 \\(1/3\\)"
+
+- assertVisible: "승자 점수기록"
+- scrollUntilVisible:
+    element:
+      id: "winner_nagari_entry_card"
+    direction: DOWN
+- tapOn:
+    id: "winner_nagari_entry_card"
+- assertVisible: "이번 판을 나가리 처리할까요\\?"
+- assertVisible: "승자 없음 \\(무승부\\)"
+- assertVisible: "나가리 \\(×2배\\)"
+- tapOn: "나가리 확정"
+
+- assertVisible: "라운드 상세보기"
+- assertVisible: "승자 없음 · 다음 판 ×2배 대기"
+- runFlow: ../common/assert_no_broken_text.yaml
+- tapOn: "Back"
+
+- assertVisible:
+    id: "nagari_floating_strip"
+- assertVisible: "현재 나가리 중 · 다음 판 ×2배 적용 대기"
+- assertVisible: "다음 판 ×2"
+
+# [라운드 2] 직전 멤버 자동 선택(추가 탭 없이 완료) → 나가리 ×2 칩 확인 → 2연속 나가리(×4배) 누적
+- tapOn: "게임시작"
+- assertVisible: "직전 판 나가리 · 직전 참여 멤버 자동 선택됨"
+- tapOn: "완료"
+
+- assertVisible: "점수기록"
+- assertVisible: "직전 판 나가리 · 이번 판 ×2배 적용 중"
+- tapOn: "다음 \\(1/3\\)"
+
+- assertVisible: "승자 점수기록"
+- tapOn:
+    id: "winner_point_input_0"
+- inputText: "1"
+- tapOn: "승자 점수기록"
+- assertVisible:
+    id: "winner_nagari_chip"
+- assertVisible: "나가리 ×2"
+- scrollUntilVisible:
+    element:
+      id: "winner_nagari_entry_card"
+    direction: UP
+- tapOn:
+    id: "winner_nagari_entry_card"
+- assertVisible: "2연속 나가리 \\(×4배\\)"
+- tapOn: "나가리 확정"
+
+- assertVisible: "라운드 상세보기"
+- assertVisible: "승자 없음 · 다음 판 ×4배 대기 \\(2연속\\)"
+- tapOn: "Back"
+
+# 보드 상단 플로팅 바(⋮) → 나가리 배수 해제 → 플로팅 바 제거 및 '배수 해제' 반영
+- assertVisible: "현재 2연속 나가리 중 · 다음 판 ×4배 적용 대기"
+- tapOn:
+    id: "nagari_strip_more_button"
+- assertVisible: "나가리 배수 관리"
+- tapOn:
+    id: "nagari_sheet_reset_action"
+- assertNotVisible:
+    id: "nagari_floating_strip"
+- assertVisible: "배수 해제"
+- runFlow: ../common/assert_no_broken_text.yaml

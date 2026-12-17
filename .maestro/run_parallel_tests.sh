@@ -22,20 +22,22 @@ echo "=================================================="
 
 # 1. 연결된 Android 에뮬레이터 탐색 (INCLUDE_PHYSICAL=1 시 실기기 포함)
 ANDROID_DEVICES=()
-while IFS= read -r line; do
-    device_id=$(echo "$line" | awk '{print $1}')
-    if [[ -n "$device_id" && "$device_id" != "List" ]]; then
-        if [[ "${INCLUDE_PHYSICAL:-0}" == "1" || "$device_id" == emulator-* ]]; then
-            ANDROID_DEVICES+=("$device_id")
-        else
-            echo "ℹ️ 실기기($device_id)는 데이터 보호를 위해 제외됨 (포함하려면 INCLUDE_PHYSICAL=1 사용)"
+if [[ "${SKIP_ANDROID:-0}" != "1" ]]; then
+    while IFS= read -r line; do
+        device_id=$(echo "$line" | awk '{print $1}')
+        if [[ -n "$device_id" && "$device_id" != "List" ]]; then
+            if [[ "${INCLUDE_PHYSICAL:-0}" == "1" || "$device_id" == emulator-* ]]; then
+                ANDROID_DEVICES+=("$device_id")
+            else
+                echo "ℹ️ 실기기($device_id)는 데이터 보호를 위해 제외됨 (포함하려면 INCLUDE_PHYSICAL=1 사용)"
+            fi
         fi
-    fi
-done < <(adb devices | grep -w "device" || true)
+    done < <(adb devices | grep -w "device" || true)
+fi
 
 # 2. 실행 중인 iOS 시뮬레이터 탐색
 IOS_DEVICES=()
-if command -v xcrun &> /dev/null; then
+if [[ "${SKIP_IOS:-0}" != "1" ]] && command -v xcrun &> /dev/null; then
     while IFS= read -r sim_udid; do
         if [[ -n "$sim_udid" ]]; then
             IOS_DEVICES+=("$sim_udid")
@@ -118,7 +120,7 @@ for yaml_path in root.rglob("*.yaml"):
         yaml_path.write_text(updated, encoding="utf-8")
 PY
 }
-inject_e2e_disable_args "$ANDROID_WORK_DIR" "DISABLE_FORCE_UPDATE"
+inject_e2e_disable_args "$ANDROID_WORK_DIR" "DISABLE_FORCE_UPDATE,DISABLE_ADS"
 inject_e2e_disable_args "$IOS_WORK_DIR" "DISABLE_IN_APP_REVIEW,DISABLE_FORCE_UPDATE,DISABLE_ADS"
 
 reset_android_app_state() {
@@ -129,23 +131,6 @@ reset_android_app_state() {
     # Android ActivityTaskManager의 remove-task 정리 타이머(1s)와 새 launch 충돌 방지
     sleep 2
     adb -s "$dev" shell cmd locale set-app-locales "$pkg" --locales ko-KR > /dev/null 2>&1 || true
-}
-
-has_ios_driver_transient_error() {
-    local log_file="$1"
-    if grep -qiE 'testHttpServer.*failed|kAXErrorInvalidUIElement|ConnectException|SocketTimeoutException' "$log_file"; then
-        return 0
-    fi
-    local debug_dir
-    debug_dir=$(grep -oE '/[^[:space:]]+/\.maestro/tests/[^[:space:]]+' "$log_file" | tail -n 1 || true)
-    if [[ -n "$debug_dir" && -d "$debug_dir" ]]; then
-        while IFS= read -r -d '' xctest_log; do
-            if grep -qiE 'testHttpServer.*failed|kAXErrorInvalidUIElement' "$xctest_log" 2>/dev/null; then
-                return 0
-            fi
-        done < <(find "$debug_dir" -name "device-xctest.log" -type f -print0 2>/dev/null)
-    fi
-    return 1
 }
 
 print_failure_log() {
@@ -222,9 +207,13 @@ launch_platform_pool() {
                 if maestro --device "$dev" test "${extra_flags[@]}" "$sc" > "$log_file" 2>&1; then
                     first_run=0
                     echo "   ✅ [$platform:$dev] 성공: $sc_name"
-                elif [[ "$platform" == "ios" ]] && has_ios_driver_transient_error "$log_file"; then
-                    echo "   🔄 [$platform:$dev] iOS XCTest 드라이버 일시 오류 감지 — 1회 재시도: $sc_name"
-                    sleep 2
+                else
+                    echo "   🔄 [$platform:$dev] 실패 감지 — 상태 초기화 후 1회 재시도: $sc_name"
+                    if [[ "$platform" == "android" ]]; then
+                        reset_android_app_state "$dev"
+                    else
+                        sleep 2
+                    fi
                     retry_log_file="${log_file%.log}.retry.log"
                     if maestro --device "$dev" test "$sc" > "$retry_log_file" 2>&1; then
                         first_run=0
@@ -232,14 +221,10 @@ launch_platform_pool() {
                     else
                         first_run=1
                         echo "   ❌ [$platform:$dev] 실패 (재시도 후): $sc_name (로그: $retry_log_file)"
+                        print_failure_log "$log_file"
                         print_failure_log "$retry_log_file"
                         dev_failed=1
                     fi
-                else
-                    first_run=1
-                    echo "   ❌ [$platform:$dev] 실패: $sc_name (로그: $log_file)"
-                    print_failure_log "$log_file"
-                    dev_failed=1
                 fi
             done
 

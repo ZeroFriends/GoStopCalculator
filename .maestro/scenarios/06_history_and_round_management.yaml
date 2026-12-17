@@ -1,11 +1,13 @@
 appId: zero.friends.gostopcalculator
 ---
-# 시나리오: 게임 이름 변경(홈 3점 바텀시트) & 라운드 이름 변경(보드 3점 바텀시트) → 상세보기 반영 → 기본명 초기화 E2E 검증
+# ==========================================
+# 시나리오 6: 라운드 3점 메뉴(이름 변경·상세보기·기본명 초기화) & 홈 이어하기·새 게임 캐시 초기화·방 이름 변경·삭제
+# ==========================================
+
 - launchApp:
     clearState: true
     stopApp: true
 
-# 1. 새 게임 생성 및 보드 진입
 - runFlow: ../common/wait_for_history.yaml
 - tapOn: "시작하기"
 - assertVisible: "플레이어 설정.*"
@@ -20,7 +22,7 @@ appId: zero.friends.gostopcalculator
 - tapOn: "게임규칙.*"
 - tapOn: "완료"
 
-# 2. 1라운드 완료 후 보드 복귀
+# 1. 1라운드 완료 후 보드 복귀
 - assertVisible: "진행내역.*"
 - tapOn: "게임시작"
 - tapOn: "플레이어 1"
@@ -39,7 +41,7 @@ appId: zero.friends.gostopcalculator
 - tapOn: "Back"
 - assertVisible: "1 라운드"
 
-# 3. 보드에서 라운드 3점 메뉴 ➔ 라운드 이름 변경 ➔ 3점 메뉴 상세보기로 반영 확인
+# 2. 라운드 3점 메뉴 ➔ 라운드 이름 변경 ➔ 상세보기 반영 ➔ 빈 값 저장으로 기본명 복귀
 - tapOn:
     id: "round_more_button_0"
 - assertVisible:
@@ -57,15 +59,12 @@ appId: zero.friends.gostopcalculator
 
 - tapOn:
     id: "round_more_button_0"
-- assertVisible:
-    id: "sheet_detail_action"
 - tapOn:
     id: "sheet_detail_action"
 - assertVisible: "라운드 상세보기"
 - assertVisible: "광박 대역전판"
 - tapOn: "Back"
 
-# 4. 라운드 이름 비워두고 저장 시 기본 이름("1 라운드")으로 복귀
 - tapOn:
     id: "round_more_button_0"
 - tapOn: "라운드 이름 변경"
@@ -76,9 +75,18 @@ appId: zero.friends.gostopcalculator
 - assertVisible: "1 라운드"
 - assertNotVisible: "광박 대역전판"
 
-# 5. 홈으로 돌아가 게임 카드 3점 버튼(⋮) 탭 ➔ 게임 이름 변경 ➔ 보드 상단 제목 반영 검증
+# 3. 홈 복귀 ➔ 새 게임 진입 시 이전 플레이어 캐시 미잔류 확인
 - tapOn: "Back"
 - assertVisible: "진행내역.*"
+- assertVisible: "생성일자"
+- runFlow: ../common/assert_no_broken_text.yaml
+
+- tapOn: "시작하기"
+- assertVisible: "플레이어 추가 버튼으로 플레이어를 등록해주세요."
+- assertNotVisible: "플레이어 1"
+- tapOn: "Back"
+
+# 4. 홈 3점 메뉴 ➔ 방 이름 변경 ➔ 이어하기 복원 ➔ 홈 복귀 후 방 삭제
 - tapOn:
     id: "game_more_button_0"
 - assertVisible: "게임 이름 변경"
@@ -92,7 +100,17 @@ appId: zero.friends.gostopcalculator
 - tapOn:
     id: "rename_confirm_button"
 - assertVisible: "금요일밤 고스톱"
+
 - tapOn: "금요일밤 고스톱"
 - assertVisible: "게임시작"
 - assertVisible: "금요일밤 고스톱"
+- assertVisible: "1 라운드"
 - runFlow: ../common/assert_no_broken_text.yaml
+- tapOn: "Back"
+
+- tapOn:
+    id: "game_more_button_0"
+- tapOn: "게임 삭제"
+- assertVisible: "삭제하시겠습니까\\?"
+- tapOn: "삭제"
+- assertVisible: "게임을 추가한 내역이 없습니다."
