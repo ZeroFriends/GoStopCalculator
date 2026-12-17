@@ -1,7 +1,7 @@
 appId: zero.friends.gostopcalculator
 ---
 # ==========================================
-# 시나리오: 삼연 뻑 즉시 승리 모달 ('다시 확인' 체크 해제 및 '승리 확정하기' 분기)
+# 시나리오 4: 삼연 뻑 즉시 승리 분기('다시 확인' 해제 · 즉시 종료) & 2인 맞고 단독 고박(×2) 검증
 # ==========================================
 
 - launchApp:
@@ -11,13 +11,12 @@ appId: zero.friends.gostopcalculator
 - runFlow: ../common/wait_for_history.yaml
 - tapOn: "시작하기"
 
-# 플레이어 3명 추가
+# 플레이어 3명 추가 및 점당 100원 · 뻑 500원 설정
 - tapOn: "\\+ 플레이어 추가"
 - tapOn: "\\+ 플레이어 추가"
 - tapOn: "\\+ 플레이어 추가"
 - tapOn: "다음"
 
-# 룰 설정 (점당 100원, 뻑 500원)
 - assertVisible: "게임규칙.*"
 - tapOn:
     id: "rule_score_input_0"
@@ -29,14 +28,13 @@ appId: zero.friends.gostopcalculator
 - tapOn: "게임규칙.*"
 - tapOn: "완료"
 
-# 판 시작 ➔ 3명 선택
+# [라운드 1] 3인 판: 삼연 뻑 모달 '다시 확인' 체크 해제 → 재선택 후 '승리 확정하기' 즉시 결과 이동
 - tapOn: "게임시작"
 - tapOn: "플레이어 1"
 - tapOn: "플레이어 2"
 - tapOn: "플레이어 3"
 - tapOn: "완료"
 
-# 점수기록: 플레이어 1 삼연 뻑 탭 ➔ 즉시 승리 모달 노출 확인 ➔ '다시 확인' 시 취소 & 체크 해제 확인
 - assertVisible: "점수기록"
 - tapOn:
     text: "삼연 뻑"
@@ -49,7 +47,6 @@ appId: zero.friends.gostopcalculator
 - assertVisible: "점수기록"
 - assertNotVisible: "삼연 뻑이 있습니다."
 
-# 다시 삼연 뻑 선택 후 승리 확정 ➔ 승자/패자 단계를 건너뛰고 즉시 결과 확인 (+4,000원 / -2,000원)
 - tapOn:
     text: "삼연 뻑"
     index: 0
@@ -60,8 +57,43 @@ appId: zero.friends.gostopcalculator
 - assertVisible: ".*\\+4,000원.*"
 - assertVisible: ".*-2,000원.*"
 - runFlow: ../common/assert_no_broken_text.yaml
-
-# 보드 복귀
 - tapOn: "Back"
 - assertVisible: "1 라운드"
+
+# [라운드 2] 같은 방에서 2인 맞고 선택: 고박 단독 ×2배 적용 및 3인용 독박/면제 배너 미노출 검증
+- tapOn: "게임시작"
+- tapOn: "플레이어 1"
+- tapOn: "플레이어 2"
+- tapOn: "완료"
+
+- assertVisible: "점수기록"
+- tapOn: "다음 \\(1/3\\)"
+
+- assertVisible: "승자 점수기록"
+- tapOn:
+    id: "winner_point_input_0"
+- inputText: "7"
+- tapOn: "승자 점수기록"
+- tapOn: "다음 \\(2/3\\)"
+
+- assertVisible: "패자 점수기록"
+- tapOn:
+    text: "고 박"
+    index: 0
+- assertVisible: ".*고박 \\(x2배\\).*"
+- assertNotVisible: ".*고박 독박.*"
+- assertNotVisible: ".*고박 면제.*"
 - runFlow: ../common/assert_no_broken_text.yaml
+- tapOn: "다음 \\(3/3\\)"
+
+- assertVisible: "라운드 점수를 확정할까요\\?"
+- assertVisible: ".*고박 \\(x2배\\).*"
+- tapOn: "점수 확정하기"
+
+- assertVisible: "라운드 상세보기"
+- assertVisible: "고박 ×2"
+- assertVisible: "\\+1,400원"
+- assertVisible: "-1,400원"
+- runFlow: ../common/assert_no_broken_text.yaml
+- tapOn: "Back"
+- assertVisible: "2 라운드"

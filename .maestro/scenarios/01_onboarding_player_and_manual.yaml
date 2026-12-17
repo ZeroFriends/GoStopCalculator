@@ -1,7 +1,7 @@
 appId: zero.friends.gostopcalculator
 ---
 # ==========================================
-# 시나리오: 통합 고스톱 설명서(홈·보드·점수기록) & 5개 탭·월별 패 검증
+# 시나리오 1: 온보딩 가이드 · 플레이어 최소 인원/수정/삭제 · 규칙 도움말 · 5탭 통합 설명서(4개 진입점)
 # ==========================================
 
 - launchApp:
@@ -10,7 +10,7 @@ appId: zero.friends.gostopcalculator
 
 - runFlow: ../common/wait_for_history.yaml
 
-# 1. 히스토리 상단 Guide 버튼 클릭 시 이용 가이드 다이얼로그 노출 및 페이지 전환/닫기 검증
+# 1. 홈 상단 Guide 버튼 → 이용 가이드 페이지 전환 및 닫기
 - tapOn: "Guide"
 - assertVisible: "다음"
 - assertVisible: "Close"
@@ -19,7 +19,7 @@ appId: zero.friends.gostopcalculator
 - tapOn: "Close"
 - assertVisible: "시작하기"
 
-# 2. 홈 상단 "고스톱 룰" 버튼으로 5개 탭 통합 설명서 진입 및 광팔이 바로가기·월별 패 필터 확인
+# 2. 홈 상단 설명서 진입점 → 광팔이 바로가기 · 월별 화투 도감 필터
 - tapOn:
     id: "history_manual_button"
 - assertVisible: "고스톱 설명서"
@@ -42,24 +42,61 @@ appId: zero.friends.gostopcalculator
 - tapOn: "Back"
 - assertVisible: "시작하기"
 
+# 3. 플레이어 최소 인원 유효성 · 이름 수정 · 삭제
 - tapOn: "시작하기"
+- assertVisible: "플레이어 설정.*"
+- assertVisible: "게임 설정 \\(1/2\\)"
+- tapOn: "\\+ 플레이어 추가"
+- assertVisible: "플레이어 1"
+- tapOn: "\\+ 플레이어 추가"
+- assertVisible: "플레이어 2"
+- assertVisible: "다음"
+- tapOn: "\\+ 플레이어 추가"
+- assertVisible: "플레이어 3"
+- assertVisible: "3명"
 
-# 3. 플레이어 3명 추가
-- tapOn: "\\+ 플레이어 추가"
-- tapOn: "\\+ 플레이어 추가"
-- tapOn: "\\+ 플레이어 추가"
-- tapOn: "다음"
+- tapOn:
+    text: "Edit Player"
+    index: 0
+- assertVisible: "이름 수정하기"
+- eraseText: 10
+- inputText: "철수"
+- tapOn: "수정하기"
+- assertVisible: "철수"
+- assertNotVisible: "플레이어 1"
 
-# 4. 룰 설정 (점당 100원 입력)
-- assertVisible: "게임규칙.*"
+- tapOn:
+    text: "Delete Player"
+    index: 0
+- assertNotVisible: "철수"
+- assertVisible: "2명"
 - runFlow: ../common/assert_no_broken_text.yaml
+
+# 4. 규칙 설정 도움말 모달 & 설명서 바로가기
+- tapOn: "다음"
+- assertVisible: "게임규칙.*"
+- assertVisible: "게임 설정 \\(2/2\\)"
+- tapOn: "도움말"
+- assertVisible: "금액 설정 도움말"
+- assertVisible: "예: 5점 × 100원 = 500원 \\(예시\\)"
+- assertVisible: "삼연뻑 ×4 승리"
+- tapOn:
+    id: "rule_help_manual_shortcut"
+- assertVisible: "고스톱 설명서"
+- tapOn: "Back"
+- assertVisible: "게임규칙.*"
+- assertNotVisible: "금액 설정 도움말"
+- tapOn: "도움말"
+- tapOn: "확인"
+- assertVisible: "게임규칙.*"
+
 - tapOn:
     id: "rule_score_input_0"
 - inputText: "100"
 - tapOn: "게임규칙.*"
 - tapOn: "완료"
 
-# 5. 보드 진입 ➔ "룰·화투패" 진입점(족보·점수 탭 기본 오픈) 확인
+# 5. 보드 및 점수기록 화면 설명서 진입점
 - tapOn:
     id: "board_manual_button"
 - assertVisible: "고스톱 설명서"
@@ -67,21 +104,13 @@ appId: zero.friends.gostopcalculator
 - runFlow: ../common/assert_no_broken_text.yaml
 - tapOn: "Back"
 
-# 6. 판 시작 ➔ 점수 기록 화면에서 "고스톱 설명서"(고·배수 탭 기본 오픈) 진입 및 닫기
 - tapOn: "게임시작"
-- tapOn: "플레이어 1"
 - tapOn: "플레이어 2"
 - tapOn: "플레이어 3"
 - tapOn: "완료"
-
 - assertVisible: "점수기록"
-- runFlow: ../common/assert_no_broken_text.yaml
-- assertVisible: "고스톱 설명서"
 - tapOn: "고스톱 설명서"
-
 - assertVisible: "고 \\(Go\\)"
 - runFlow: ../common/assert_no_broken_text.yaml
-
 - tapOn: "Back"
 - assertVisible: "점수기록"
-- runFlow: ../common/assert_no_broken_text.yaml
