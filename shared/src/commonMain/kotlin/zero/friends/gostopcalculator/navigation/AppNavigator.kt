@@ -24,8 +24,8 @@ import zero.friends.domain.model.Player
 import zero.friends.gostopcalculator.di.AppComponent
 import zero.friends.gostopcalculator.di.createAppComponent
 import zero.friends.gostopcalculator.theme.GoStopTheme
-import zero.friends.gostopcalculator.ui.common.ForceUpdateDialog
-import zero.friends.gostopcalculator.ui.common.NetworkRequiredDialog
+import zero.friends.gostopcalculator.ui.common.PendingAdGateAction
+import zero.friends.gostopcalculator.ui.common.PlatformGateOverlayHost
 import zero.friends.gostopcalculator.ui.board.main.BoardScreen
 import zero.friends.gostopcalculator.ui.board.main.BoardViewModel
 import zero.friends.gostopcalculator.ui.board.prepare.PrepareScreen
@@ -49,11 +49,6 @@ import zero.friends.gostopcalculator.ui.splash.SplashScreen
 import zero.friends.gostopcalculator.util.ShareLaunchResult
 import zero.friends.gostopcalculator.util.analytics.GoStopScreenName
 import zero.friends.gostopcalculator.util.analytics.TrackScreenView
-
-private data class PendingAdGateAction(
-    val onProceed: () -> Unit,
-    val onDismiss: () -> Unit = {},
-)
 
 @Composable
 fun AppNavigator(
@@ -122,8 +117,10 @@ fun AppNavigator(
             }
         }
 
-        LaunchedEffect(appComponent) {
-            appComponent.forceUpdateCoordinator.checkForUpdate()
+        if (showForceUpdateDialog) {
+            LaunchedEffect(appComponent) {
+                appComponent.forceUpdateCoordinator.checkForUpdate()
+            }
         }
 
         ScreenVisibilityProvider(appComponent = appComponent) {
@@ -192,7 +189,7 @@ fun AppNavigator(
             }
         }
 
-        ForceUpdateAndNetworkOverlayHost(
+        PlatformGateOverlayHost(
             appComponent = appComponent,
             showForceUpdateDialog = showForceUpdateDialog,
             pendingAdGate = pendingAdGate,
@@ -220,57 +217,6 @@ internal fun ScreenVisibilityProvider(
         LocalScreenVisible provides (isScreenVisible && !forceUpdateState.isUpdateRequired),
         content = content,
     )
-}
-
-@Composable
-private fun ForceUpdateAndNetworkOverlayHost(
-    appComponent: AppComponent,
-    showForceUpdateDialog: Boolean,
-    pendingAdGate: PendingAdGateAction?,
-    showNetworkRetryError: Boolean,
-    networkRetryAttempts: Int,
-    onRetryNetwork: () -> Boolean,
-    onContinueOffline: () -> Unit,
-    onClearAdGate: () -> Unit,
-    onRetryFailed: () -> Unit,
-) {
-    val forceUpdateState by appComponent.forceUpdateCoordinator.uiState.collectAsState()
-    val latestPendingAdGate by rememberUpdatedState(pendingAdGate)
-    val activeGate = pendingAdGate
-    if (activeGate != null && !forceUpdateState.isUpdateRequired) {
-        NetworkRequiredDialog(
-            showRetryError = showNetworkRetryError,
-            retryAttemptCount = networkRetryAttempts,
-            onRetry = {
-                if (latestPendingAdGate !== activeGate) return@NetworkRequiredDialog
-                if (onRetryNetwork()) {
-                    onClearAdGate()
-                    activeGate.onProceed()
-                } else {
-                    onRetryFailed()
-                }
-            },
-            onContinueOffline = {
-                if (latestPendingAdGate !== activeGate) return@NetworkRequiredDialog
-                onClearAdGate()
-                onContinueOffline()
-                activeGate.onProceed()
-            },
-            onDismiss = {
-                if (latestPendingAdGate !== activeGate) return@NetworkRequiredDialog
-                onClearAdGate()
-                activeGate.onDismiss()
-            },
-        )
-    }
-
-    if (showForceUpdateDialog && forceUpdateState.isUpdateRequired) {
-        ForceUpdateDialog(
-            onUpdateClick = {
-                appComponent.forceUpdateCoordinator.onUpdateClick()
-            },
-        )
-    }
 }
 
 private inline fun <reified T : Route> NavGraphBuilder.screenComposable(

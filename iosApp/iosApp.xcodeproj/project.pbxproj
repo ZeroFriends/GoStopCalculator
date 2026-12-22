@@ -17,7 +17,6 @@
 		9B0000222C50000000000001 /* IosAdManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000212C50000000000001 /* IosAdManager.swift */; };
 		9B0000252C50000000000001 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 9B0000242C50000000000001 /* GoogleMobileAds */; };
 		9B0000272C50000000000001 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 9B0000262C50000000000001 /* FirebaseCrashlytics */; };
-		B7C4F6137AC8345E71E92063 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = A1BE688F1F56E46F4CAF1BC4 /* FirebaseRemoteConfig */; };
 		C87B4FA04BDA1DA04158D48E /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A55143988C4C8F291BE72E9A /* GoogleService-Info.plist */; };
 /* End PBXBuildFile section */
 
@@ -43,7 +42,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				445C052442747365B7CB2124 /* FirebaseCore in Frameworks */,
-				B7C4F6137AC8345E71E92063 /* FirebaseRemoteConfig in Frameworks */,
 				1C81D6F669B7BB6D2FFCCEB3 /* FirebaseAnalytics in Frameworks */,
 				9B0000252C50000000000001 /* GoogleMobileAds in Frameworks */,
 				9B0000272C50000000000001 /* FirebaseCrashlytics in Frameworks */,
@@ -103,7 +101,6 @@
 			name = iosApp;
 			packageProductDependencies = (
 				16D66C9411832E1B7D572C76 /* FirebaseCore */,
-				A1BE688F1F56E46F4CAF1BC4 /* FirebaseRemoteConfig */,
 				1359B5E3E79A6103CB63C864 /* FirebaseAnalytics */,
 				9B0000242C50000000000001 /* GoogleMobileAds */,
 				9B0000262C50000000000001 /* FirebaseCrashlytics */,
@@ -360,7 +357,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = 3AD2DKQPF7;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -398,7 +395,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = 3AD2DKQPF7;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -483,11 +480,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 7C4F1707FE80007C7DCEAE3C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCore;
-		};
-		A1BE688F1F56E46F4CAF1BC4 /* FirebaseRemoteConfig */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 7C4F1707FE80007C7DCEAE3C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseRemoteConfig;
 		};
 		9B0000242C50000000000001 /* GoogleMobileAds */ = {
 			isa = XCSwiftPackageProductDependency;

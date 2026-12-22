@@ -107,6 +107,7 @@ import zero.friends.gostopcalculator.ui.common.BackHandler
 import zero.friends.gostopcalculator.ui.common.EmptyHistory
 import zero.friends.gostopcalculator.ui.common.GoStopButton
 import zero.friends.gostopcalculator.ui.common.GoStopDivider
+import zero.friends.gostopcalculator.ui.common.PlatformDebugAdToggle
 import zero.friends.gostopcalculator.ui.common.RoundedCornerText
 import zero.friends.gostopcalculator.ui.common.SubTitleText
 import zero.friends.gostopcalculator.ui.common.SystemBarAppearance
@@ -115,7 +116,6 @@ import zero.friends.gostopcalculator.ui.dialog.BasicDialog
 import zero.friends.gostopcalculator.ui.dialog.ItemActionBottomSheet
 import zero.friends.gostopcalculator.ui.dialog.RenameDialog
 import zero.friends.gostopcalculator.ui.history.guide.GuideFullScreenDialog
-import zero.friends.gostopcalculator.util.GoogleAdmob
 import zero.friends.gostopcalculator.util.analytics.GoStopScreenName
 import zero.friends.gostopcalculator.util.analytics.TrackScreenView
 
@@ -213,10 +213,6 @@ fun HistoryScreen(
         )
     }
 
-    val toggleAd = onToggleDebugAd ?: {
-        GoogleAdmob.isDebugAdEnabled = !GoogleAdmob.isDebugAdEnabled
-    }
-
     Box(modifier = Modifier.fillMaxSize()) {
         HistoryScreenContent(
             uiState = uiState,
@@ -235,7 +231,7 @@ fun HistoryScreen(
                     is HistoryEvent.ReorderGames -> viewModel.reorderGames(event.orderedGameIds)
                 }
             },
-            onToggleDebugAd = toggleAd
+            onToggleDebugAd = onToggleDebugAd
         )
 
         if (sheetGame != null) {
@@ -336,18 +332,10 @@ private fun NewGame(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SubTitleText(stringResource(Res.string.new_game))
-            if (showDebugAdToggle) {
-                val isDebugAdEnabled = GoogleAdmob.isDebugAdEnabled
-                val onToggle = onToggleDebugAd ?: {
-                    GoogleAdmob.isDebugAdEnabled = !GoogleAdmob.isDebugAdEnabled
-                }
-                RoundedCornerText(
-                    text = if (isDebugAdEnabled) "Ad ON" else "Ad OFF",
-                    color = if (isDebugAdEnabled) Color(0xFFFF5252) else Color(0xFF9E9E9E),
-                    fontSize = 12.sp,
-                    onClick = onToggle
-                )
-            }
+            PlatformDebugAdToggle(
+                visible = showDebugAdToggle,
+                onToggle = onToggleDebugAd,
+            )
         }
         Spacer(modifier = Modifier.height(4.dp))
         Row(
