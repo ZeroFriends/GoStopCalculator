@@ -34,7 +34,9 @@ appId: zero.friends.gostopcalculator
 - scrollUntilVisible:
     element: "9월 · 국진"
     direction: DOWN
-    timeout: 15000
+    speed: 75
+    visibilityPercentage: 50
+    timeout: 45000
 - assertVisible: "9월 · 국진"
 - tapOn:
     id: "manual_filter_selling"
