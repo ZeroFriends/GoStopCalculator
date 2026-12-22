@@ -41,7 +41,7 @@
 
 ## Support (English)
 
-**GoStop Calculator** is an offline score and payout calculator for Korean Go-Stop / Matgo card games (2–4 players) on Android and iOS. No account is required and no real-money gambling is involved.
+**GoStop Calculator** is an offline score and score-split calculator for Korean Go-Stop / Matgo card games (2–4 players) on Android and iOS. No account is required and no real-money gambling is involved.
 
 - **Support Email**: [zozero94@gmail.com](mailto:zozero94@gmail.com)
 - **Privacy Policy**: [https://zerofriends.github.io/GoStopCalculator/privacy](https://zerofriends.github.io/GoStopCalculator/privacy)

@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,11 +30,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -69,38 +65,6 @@ fun ForceUpdateDialog(
             usePlatformDefaultWidth = false,
         ),
     ) {
-        ForceUpdateCard(
-            onUpdateClick = onUpdateClick,
-        )
-    }
-}
-
-@Composable
-fun ForceUpdateFullScreenOverlay(
-    onUpdateClick: () -> Unit,
-) {
-    BackHandler(enabled = true) { }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .semantics { isTraversalGroup = true },
-        contentAlignment = Alignment.Center,
-    ) {
-        // 스크림을 별도 형제로 두어 스크린 리더가 배경을 클릭 가능한 버튼으로 읽지 않고 터치 통과만 막는다.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.56f))
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Main)
-                            event.changes.forEach { it.consume() }
-                        }
-                    }
-                },
-        )
         ForceUpdateCard(
             onUpdateClick = onUpdateClick,
         )

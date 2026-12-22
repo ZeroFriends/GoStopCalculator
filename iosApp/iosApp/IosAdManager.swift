@@ -13,7 +13,9 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
     private let networkLock = NSLock()
     private var isNetworkConnected: Bool = false
 
-    private let isDisabledByLaunchArg: Bool
+    #if DEBUG
+    private let isDebugAdAllowed: Bool
+    #endif
     private var hasStartedTrackingOrSdkFlow = false
     private var isStartingSdk = false
     private var isSdkStarted = false
@@ -64,10 +66,12 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
 
     private override init() {
         #if DEBUG
-        self.isDisabledByLaunchArg = ProcessInfo.processInfo.arguments.contains("-DISABLE_ADS")
-            || UserDefaults.standard.bool(forKey: "DISABLE_ADS")
-        #else
-        self.isDisabledByLaunchArg = false
+        if ProcessInfo.processInfo.arguments.contains("-DISABLE_ADS")
+            || UserDefaults.standard.bool(forKey: "DISABLE_ADS") {
+            self.isDebugAdAllowed = false
+        } else {
+            self.isDebugAdAllowed = ProcessInfo.processInfo.arguments.contains("-ENABLE_DEBUG_ADS")
+        }
         #endif
         super.init()
 
@@ -99,8 +103,9 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
 
     func requestTrackingAndStartIfNeeded() {
         runOnMain { [self] in
-            guard !isDisabledByLaunchArg else { return }
-            guard !IosAppBridgeKt.isForceUpdateRequired() else { return }
+            #if DEBUG
+            guard isDebugAdAllowed else { return }
+            #endif
             guard !hasStartedTrackingOrSdkFlow else { return }
             guard UIApplication.shared.applicationState == .active else { return }
 
@@ -109,8 +114,7 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
             if currentStatus == .notDetermined {
                 DispatchQueue.main.asyncAfter(deadline: .now() + attPromptDelaySeconds) { [weak self] in
                     guard let self else { return }
-                    guard UIApplication.shared.applicationState == .active,
-                          !IosAppBridgeKt.isForceUpdateRequired() else {
+                    guard UIApplication.shared.applicationState == .active else {
                         self.hasStartedTrackingOrSdkFlow = false
                         return
                     }
@@ -128,7 +132,9 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
 
     private func startMobileAdsSdk() {
         runOnMain { [self] in
-            guard !isDisabledByLaunchArg else { return }
+            #if DEBUG
+            guard isDebugAdAllowed else { return }
+            #endif
             guard !isSdkStarted, !isStartingSdk else { return }
             isStartingSdk = true
 
@@ -171,8 +177,10 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
 
     func preloadInterstitial() {
         runOnMain { [self] in
-            guard !isDisabledByLaunchArg,
-                  isSdkStarted,
+            #if DEBUG
+            guard isDebugAdAllowed else { return }
+            #endif
+            guard isSdkStarted,
                   !isInterstitialLoading,
                   interstitialAd == nil,
                   isOnline() else {
@@ -217,13 +225,8 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
 
     func showAd(onCompleted: @escaping () -> Void) {
         runOnMain { [self] in
-            guard !isDisabledByLaunchArg,
-                  !IosAppBridgeKt.isForceUpdateRequired() else {
-                onCompleted()
-                return
-            }
             #if DEBUG
-            guard IosAppBridgeKt.isDebugAdEnabled() else {
+            guard isDebugAdAllowed else {
                 onCompleted()
                 return
             }
@@ -346,18 +349,16 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
         }
 
         runOnMain { [self] in
-            guard !isDisabledByLaunchArg,
-                  !IosAppBridgeKt.isForceUpdateRequired(),
-                  nativeAdUnitId(for: placementSlotKey) != nil else {
-                onFailed()
-                return
-            }
             #if DEBUG
-            guard IosAppBridgeKt.isDebugAdEnabled() else {
+            guard isDebugAdAllowed else {
                 onFailed()
                 return
             }
             #endif
+            guard nativeAdUnitId(for: placementSlotKey) != nil else {
+                onFailed()
+                return
+            }
 
             if !isSdkStarted {
                 pendingNativeRequests[requestId] = PendingNativeRequest(
@@ -400,18 +401,16 @@ final class IosAdManager: NSObject, IosInterstitialAdLauncher, IosNativeAdLoader
         onLoaded: @escaping (any IosNativeAdHandle) -> Void,
         onFailed: @escaping () -> Void
     ) {
-        guard !isDisabledByLaunchArg,
-              !IosAppBridgeKt.isForceUpdateRequired(),
-              let adUnitId = nativeAdUnitId(for: placementSlotKey) else {
-            onFailed()
-            return
-        }
         #if DEBUG
-        guard IosAppBridgeKt.isDebugAdEnabled() else {
+        guard isDebugAdAllowed else {
             onFailed()
             return
         }
         #endif
+        guard let adUnitId = nativeAdUnitId(for: placementSlotKey) else {
+            onFailed()
+            return
+        }
 
         let session = NativeAdLoadSession(
             adUnitId: adUnitId,

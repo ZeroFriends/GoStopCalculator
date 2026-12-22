@@ -5,8 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
@@ -26,7 +24,6 @@ import zero.friends.gostopcalculator.navigation.Route
 import zero.friends.gostopcalculator.navigation.RouteScreenContent
 import zero.friends.gostopcalculator.navigation.ScreenVisibilityProvider
 import zero.friends.gostopcalculator.theme.GoStopTheme
-import zero.friends.gostopcalculator.ui.common.ForceUpdateFullScreenOverlay
 
 internal val sharedAppComponent: AppComponent by lazy { createAppComponent() }
 
@@ -59,11 +56,11 @@ fun MainViewController(): UIViewController = ComposeUIViewController(
 ) {
     AppNavigator(
         appComponent = sharedAppComponent,
-        showDebugAdToggle = isIosDebugBuild,
         onShowAd = { onCompleted ->
             IosInterstitialAdLauncherRegistry.current().showAd(onCompleted)
         },
         shouldGateOfflineAd = { false },
+        showForceUpdateDialog = false,
     )
 }
 
@@ -82,31 +79,12 @@ fun RootViewController(
     ) {
         AppNavigator(
             appComponent = sharedAppComponent,
-            showDebugAdToggle = isIosDebugBuild,
             onShowAd = { onCompleted ->
                 IosInterstitialAdLauncherRegistry.current().showAd(onCompleted)
             },
             shouldGateOfflineAd = { false },
             onNativeNavigate = onNavigate,
             showForceUpdateDialog = false,
-        )
-    }
-}
-
-@OptIn(ExperimentalComposeUiApi::class)
-@Suppress("unused")
-fun ForceUpdateViewController(): UIViewController = ComposeUIViewController(
-    configure = {
-        opaque = false
-        enforceStrictPlistSanityCheck = false
-        onFocusBehavior = OnFocusBehavior.DoNothing
-    }
-) {
-    GoStopTheme(backgroundColor = Color.Transparent) {
-        ForceUpdateFullScreenOverlay(
-            onUpdateClick = {
-                sharedAppComponent.forceUpdateCoordinator.onUpdateClick()
-            },
         )
     }
 }

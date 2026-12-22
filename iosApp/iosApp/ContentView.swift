@@ -10,82 +10,18 @@ struct ComposeView: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
 }
 
-private struct ForceUpdateOverlayView: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> UIViewController {
-        let controller = MainViewControllerKt.ForceUpdateViewController()
-        controller.overrideUserInterfaceStyle = .light
-        controller.view.isOpaque = false
-        controller.view.backgroundColor = .clear
-        controller.view.accessibilityViewIsModal = true
-        DispatchQueue.main.async {
-            UIAccessibility.post(notification: .screenChanged, argument: controller.view)
-        }
-        return controller
-    }
-
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
-}
-
-private final class ForceUpdateStateObserver: ObservableObject {
-    @Published var isUpdateRequired: Bool = false
-    private var cancelObservation: (() -> Void)?
-
-    init() {
-        cancelObservation = IosAppBridgeKt.observeForceUpdateRequired { [weak self] required in
-            let newValue = required.boolValue
-            DispatchQueue.main.async {
-                guard let self else { return }
-                if self.isUpdateRequired != newValue {
-                    self.isUpdateRequired = newValue
-                    if newValue {
-                        UIApplication.shared.sendAction(
-                            #selector(UIResponder.resignFirstResponder),
-                            to: nil,
-                            from: nil,
-                            for: nil
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    deinit {
-        cancelObservation?()
-    }
-}
-
-@available(iOS 26.0, *)
-private struct NativeForceUpdateRootView: View {
-    @StateObject private var forceUpdateObserver = ForceUpdateStateObserver()
-
-    var body: some View {
-        ZStack {
-            NativeNavigationContainer()
-                .ignoresSafeArea(.all)
-                .accessibilityHidden(forceUpdateObserver.isUpdateRequired)
-                .allowsHitTesting(!forceUpdateObserver.isUpdateRequired)
-            if forceUpdateObserver.isUpdateRequired {
-                ForceUpdateOverlayView()
-                    .ignoresSafeArea(.all)
-                    .accessibilityAddTraits(.isModal)
-            }
-        }
-    }
-}
-
 struct ContentView: View {
     var body: some View {
         Group {
             if #available(iOS 26.0, *) {
-                NativeForceUpdateRootView()
+                NativeNavigationContainer()
+                    .ignoresSafeArea(.all)
             } else {
                 ComposeView()
                     .ignoresSafeArea(.all)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            IosAppBridgeKt.checkForForceUpdate()
             IosAdManager.shared.requestTrackingAndStartIfNeeded()
         }
     }

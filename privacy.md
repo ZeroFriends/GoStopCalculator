@@ -33,7 +33,7 @@ permalink: /privacy
 | **Google AdMob** | 광고 식별자(iOS IDFA · Android AAID), 광고 노출·클릭 상호작용, 진단 정보, IP 기반 대략적 위치 | 앱 내 광고 게재 및 성과 측정, 부정 클릭 방지 | [Google 개인정보처리방침](https://policies.google.com/privacy) · [AdMob 데이터 공개](https://support.google.com/admob/answer/6128543) |
 | **Firebase Analytics** | 앱 실행·화면 조회·기능 사용 이벤트(비식별 앱 인스턴스 ID, 기기·OS 정보) | 화면 흐름 및 기능 개선 통계 분석 | [Firebase 개인정보 및 보안](https://firebase.google.com/support/privacy) |
 | **Firebase Crashlytics** | 비정상 종료(크래시) 로그, 스택 트레이스, 기기 모델·OS 버전·앱 빌드 정보 | 오류 원인 파악 및 앱 안정성 개선 | [Firebase 개인정보 및 보안](https://firebase.google.com/support/privacy) |
-| **Firebase Remote Config** | 앱 버전·빌드 번호 및 기본 구성 요청 정보 | 필수 업데이트 안내 여부 판단 | [Firebase 개인정보 및 보안](https://firebase.google.com/support/privacy) |
+| **Firebase Remote Config** *(Android 전용)* | 앱 버전·빌드 번호 및 기본 구성 요청 정보 | 필수 업데이트 안내 여부 판단 (Android) | [Firebase 개인정보 및 보안](https://firebase.google.com/support/privacy) |
 
 - iOS에서는 **App Tracking Transparency(ATT)** 프레임워크를 통해 이용자가 추적을 허용한 경우에만 IDFA를 맞춤형 광고에 활용합니다.
 
@@ -72,7 +72,7 @@ The app uses Google services to serve ads, analyze usage trends, diagnose crashe
 - **Google AdMob**: May collect device/advertising identifiers (such as IDFA on iOS when authorized via ATT, or AAID on Android), ad interaction data, diagnostics, and coarse IP-based location for ad delivery and fraud prevention.
 - **Firebase Analytics**: Collects anonymous app-instance usage events (such as screen views) to improve usability.
 - **Firebase Crashlytics**: Collects crash logs, stack traces, and device/OS state to fix stability issues.
-- **Firebase Remote Config**: Checks minimum required app versions for mandatory update alerts.
+- **Firebase Remote Config** *(Android only)*: Checks minimum required Android app versions for mandatory update alerts.
 
 See [Google Privacy Policy](https://policies.google.com/privacy) and [Firebase Privacy and Security](https://firebase.google.com/support/privacy) for details.
 
